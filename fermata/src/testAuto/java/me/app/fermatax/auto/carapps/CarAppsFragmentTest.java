@@ -865,9 +865,31 @@ public class CarAppsFragmentTest {
 
 		MotionEvent last = serverBinder.injected.get(serverBinder.injected.size() - 1);
 		assertEquals(MotionEvent.ACTION_CANCEL, last.getActionMasked());
-		assertEquals(1000, last.getDownTime());
+		assertEquals(serverBinder.injected.get(0).getDownTime(), last.getDownTime());
 		assertEquals(40f, last.getX(), 0f);
 		assertEquals(50f, last.getY(), 0f);
+	}
+
+	@Test
+	public void carClockTouchesAreRestampedOnThePhoneClock() {
+		CarAppsFragment fragment = createAndAttachFragment();
+		long now = android.os.SystemClock.uptimeMillis();
+		long car = now + 35_000; // AA stamps touches with a clock ahead of the phone's
+		fragment.forwardTouch(MotionEvent.obtain(car, car, MotionEvent.ACTION_DOWN, 10, 20, 0));
+		MotionEvent move = MotionEvent.obtain(car, car + 16, MotionEvent.ACTION_MOVE, 10, 30, 0);
+		move.addBatch(car + 32, 10, 40, 1, 1, 0);
+		fragment.forwardTouch(move);
+
+		MotionEvent down = serverBinder.injected.get(0);
+		MotionEvent moved = serverBinder.injected.get(1);
+		assertTrue(down.getEventTime() <= android.os.SystemClock.uptimeMillis());
+		assertTrue(moved.getEventTime() <= android.os.SystemClock.uptimeMillis());
+		assertEquals(down.getDownTime(), moved.getDownTime());
+		assertEquals(1, moved.getHistorySize());
+		assertEquals(16, moved.getEventTime() - moved.getHistoricalEventTime(0));
+		assertEquals(30f, moved.getHistoricalY(0), 0f);
+		assertEquals(40f, moved.getY(), 0f);
+		assertEquals(android.view.InputDevice.SOURCE_TOUCHSCREEN, moved.getSource());
 	}
 
 	@Test

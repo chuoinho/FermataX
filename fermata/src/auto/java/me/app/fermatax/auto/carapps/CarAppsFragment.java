@@ -345,25 +345,59 @@ public class CarAppsFragment extends MainActivityFragment {
 	/** The zone and the surface share the origin, so view coordinates are display coordinates. */
 	void forwardTouch(MotionEvent event) {
 		int a = event.getActionMasked();
+		long now = SystemClock.uptimeMillis();
 		if (a == MotionEvent.ACTION_DOWN) {
 			touching = true;
-			touchDownTime = event.getDownTime();
+			touchDownTime = now;
 		} else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
 			touching = false;
 		}
 		lastTouchX = event.getX();
 		lastTouchY = event.getY();
-		MotionEvent copy = MotionEvent.obtain(event); // keeps tool type and batched history
-		copy.setSource(InputDevice.SOURCE_TOUCHSCREEN); // source 0 is not routed as a pointer event
+		MotionEvent copy = onPhoneClock(event, touchDownTime, now);
 		client.inject(copy);
 		copy.recycle();
+	}
+
+	/**
+	 * AA stamps touches with its own clock (measured 35 s ahead of the phone's on DHU). The app on the car display
+	 * only takes a MOVE once its time has come, so it saw no MOVE before the UP and lists did not scroll.
+	 */
+	private static MotionEvent onPhoneClock(MotionEvent e, long downTime, long now) {
+		long shift = now - e.getEventTime();
+		int n = e.getPointerCount();
+		int h = e.getHistorySize();
+		MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[n];
+		MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[n];
+		for (int i = 0; i < n; i++) {
+			props[i] = new MotionEvent.PointerProperties();
+			e.getPointerProperties(i, props[i]); // keeps tool type
+			coords[i] = new MotionEvent.PointerCoords();
+		}
+		MotionEvent out = null;
+		for (int s = 0; s <= h; s++) { // batched history first, the current sample last
+			for (int i = 0; i < n; i++) {
+				if (s < h) e.getHistoricalPointerCoords(i, s, coords[i]);
+				else e.getPointerCoords(i, coords[i]);
+			}
+			long t = (s < h ? e.getHistoricalEventTime(s) : e.getEventTime()) + shift;
+			if (out == null) {
+				// source 0 is not routed as a pointer event
+				out = MotionEvent.obtain(downTime, t, e.getAction(), n, props, coords, e.getMetaState(),
+						e.getButtonState(), e.getXPrecision(), e.getYPrecision(), e.getDeviceId(), e.getEdgeFlags(),
+						InputDevice.SOURCE_TOUCHSCREEN, e.getFlags());
+			} else {
+				out.addBatch(t, coords, e.getMetaState());
+			}
+		}
+		return out;
 	}
 
 	/** Without it the app on the car display would keep a finger "down" that no longer exists. */
 	private void cancelActiveTouch() {
 		if (!touching) return;
 		long now = SystemClock.uptimeMillis();
-		MotionEvent c = MotionEvent.obtain(touchDownTime, now, MotionEvent.ACTION_CANCEL, lastTouchX, lastTouchY, 0);
+		MotionEvent c = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, lastTouchX, lastTouchY, 0);
 		forwardTouch(c);
 		c.recycle();
 	}
