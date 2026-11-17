@@ -65,36 +65,45 @@ final class XmlTvLoader {
 				case PARSE_AFTER_DELAY -> {
 					noUpdate.value = true;
 					Log.i("Scheduling XMLTV update in 30 seconds: ", status.getUrl());
-					updates.schedule(() -> !isClosed() ? load(item, status) : completedNull(),
+					// The delayed parse must schedule the next update itself, or updates stop here.
+					updates.schedule(() -> !isClosed() ? load(item, status)
+									.onFailure(error -> onLoadFailure(item, true, error))
+									.onSuccess(value -> scheduleNextUpdate(item)) : completedNull(),
 							XmlTvLoadPolicy.REPLACEMENT_DELAY_MS);
 					yield completed(owner);
 				}
 				case PARSE_NOW -> load(item, status);
 			};
-		}).onFailure(error -> {
-			if (isClosed()) return;
-			String url = item.getResource().getEpgUrl();
-			switch (XmlTvLoadPolicy.resolveFailure(hasIndex)) {
-				case RETRY -> {
-					Log.e(error, "Failed to load XMLTV: ", url, ". Retrying in 5 minutes.");
-					updates.schedule(() -> !isClosed() ? refresh(item) : completedNull(),
-							XmlTvLoadPolicy.RETRY_DELAY_MS);
-				}
-				case CLOSE -> {
-					Log.e(error, "Failed to load XMLTV: ", url);
-					owner.close();
-				}
-			}
-		}).onSuccess(value -> {
-			if (isClosed() || noUpdate.value) return;
-			TvM3uFile file = item.getResource();
-			long time = System.currentTimeMillis();
-			long updateTime = XmlTvLoadPolicy.nextUpdateTime(file.getEpgTimeStamp(),
-					file.getEpgMaxAge(), time);
-			Log.i("Scheduling XMLTV update at ", new Date(updateTime));
-			updates.schedule(() -> !isClosed() ? refresh(item) : completedNull(),
-					updateTime - System.currentTimeMillis());
+		}).onFailure(error -> onLoadFailure(item, hasIndex, error)).onSuccess(value -> {
+			if (!noUpdate.value) scheduleNextUpdate(item);
 		});
+	}
+
+	private void onLoadFailure(TvM3uItem item, boolean hasIndex, Throwable error) {
+		if (isClosed()) return;
+		String url = item.getResource().getEpgUrl();
+		switch (XmlTvLoadPolicy.resolveFailure(hasIndex)) {
+			case RETRY -> {
+				Log.e(error, "Failed to load XMLTV: ", url, ". Retrying in 5 minutes.");
+				updates.schedule(() -> !isClosed() ? refresh(item) : completedNull(),
+						XmlTvLoadPolicy.RETRY_DELAY_MS);
+			}
+			case CLOSE -> {
+				Log.e(error, "Failed to load XMLTV: ", url);
+				owner.close();
+			}
+		}
+	}
+
+	private void scheduleNextUpdate(TvM3uItem item) {
+		if (isClosed()) return;
+		TvM3uFile file = item.getResource();
+		long time = System.currentTimeMillis();
+		long updateTime = XmlTvLoadPolicy.nextUpdateTime(file.getEpgTimeStamp(),
+				file.getEpgMaxAge(), time);
+		Log.i("Scheduling XMLTV update at ", new Date(updateTime));
+		updates.schedule(() -> !isClosed() ? refresh(item) : completedNull(),
+				updateTime - System.currentTimeMillis());
 	}
 
 	private FutureSupplier<XmlTv> load(TvM3uItem item, Status status) {
