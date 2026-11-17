@@ -572,8 +572,8 @@ public class FermataServiceUiBinder extends BasicEventBroadcaster<FermataService
 					playPause(state.getState());
 					break;
 				case PlaybackStateCompat.STATE_ERROR:
-					String fallback = getLib().getContext().getString(R.string.err_failed_to_play,
-							sessionCallback.getCurrentItem());
+					String fallback = MediaSessionCallback.playFailedMessage(getLib().getContext(),
+							sessionCallback.getCurrentItem(), null);
 					String err = normalizePlaybackError(state.getErrorMessage(), fallback);
 					fireBroadcastEvent(l -> l.onPlaybackError(err));
 					PlayableItem failedItem = sessionCallback.getCurrentItem();

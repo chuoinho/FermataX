@@ -404,8 +404,8 @@ public class BodyLayout extends SplitLayout
 	public void onPlaybackError(String message) {
 		onPlaybackStopped();
 		if (message == null) {
-			message = getContext().getString(R.string.err_failed_to_play,
-					getActivity().getMediaServiceBinder().getCurrentItem());
+			message = MediaSessionCallback.playFailedMessage(getContext(),
+					getActivity().getMediaServiceBinder().getCurrentItem(), null);
 		}
 		Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
 	}
