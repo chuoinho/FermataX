@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -19,18 +18,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.InflaterInputStream;
 
+import me.aap.fermata.addon.tv.TvHttp;
 import me.aap.utils.app.App;
 import me.aap.utils.async.FutureSupplier;
 
 final class StalkerHttpClient {
 	private static final String JS_REQUEST = "1-xml";
-	private static final int MAX_REDIRECTS = 5;
 	private static final int MAX_CATALOG_PAGES = 1000;
-	private static final Set<String> SENSITIVE_HEADERS = Set.of(
-			"authorization", "cookie", "origin", "referer");
 	private final StalkerAccount account;
 	private final StalkerJsonParser parser = new StalkerJsonParser();
 	private final StalkerErrorMapper errors;
@@ -412,13 +407,13 @@ final class StalkerHttpClient {
 		try {
 			int status = connection.getResponseCode();
 			if (status != HttpURLConnection.HTTP_OK) {
-				close(connection.getErrorStream());
+				TvHttp.close(connection.getErrorStream());
 				throw new StalkerErrorMapper.HttpStatusException(status,
 						connection.getResponseMessage());
 			}
 			InputStream payload = connection.getInputStream();
 			if (payload == null) throw new IOException("Stalker portal returned an empty response");
-			try (InputStream input = decode(payload, connection.getContentEncoding())) {
+			try (InputStream input = TvHttp.decode(payload, connection.getContentEncoding())) {
 				return responseParser.parse(input);
 			}
 		} finally {
@@ -436,7 +431,7 @@ final class StalkerHttpClient {
 			int status = connection.getResponseCode();
 			if ((status != HttpURLConnection.HTTP_OK) &&
 					(status != HttpURLConnection.HTTP_PARTIAL)) {
-				close(connection.getErrorStream());
+				TvHttp.close(connection.getErrorStream());
 				throw new StalkerErrorMapper.HttpStatusException(status,
 						connection.getResponseMessage());
 			}
@@ -453,57 +448,10 @@ final class StalkerHttpClient {
 
 	private HttpURLConnection open(URI initial, Map<String, String> headers)
 			throws IOException {
-		URI current = initial;
-		boolean includeSensitive = true;
-		for (int redirects = 0; ; redirects++) {
-			validateHttpUri(current);
-			HttpURLConnection connection = (HttpURLConnection) new URL(current.toString())
-					.openConnection();
-			track(connection);
-			try {
-				connection.setRequestMethod("GET");
-				connection.setInstanceFollowRedirects(false);
-				for (Map.Entry<String, String> header : headers.entrySet()) {
-					if (includeSensitive || !isSensitive(header.getKey())) {
-						connection.setRequestProperty(header.getKey(), header.getValue());
-					}
-				}
-				applyTimeout(connection);
-				int status = connection.getResponseCode();
-				lastStatusCode = status;
-				if (!isRedirect(status)) return connection;
-				if (redirects >= MAX_REDIRECTS) {
-					throw new IOException("Stalker request exceeded the redirect limit");
-				}
-				String location = connection.getHeaderField("Location");
-				if ((location == null) || location.isBlank()) {
-					throw new IOException("Stalker redirect did not include a destination");
-				}
-				URI next;
-				try {
-					next = current.resolve(location);
-				} catch (IllegalArgumentException ex) {
-					throw new IOException("Stalker redirect destination is invalid", ex);
-				}
-				validateHttpUri(next);
-				includeSensitive &= sameOrigin(current, next);
-				close(connection.getErrorStream());
-				close(connection.getInputStream());
-				disconnect(connection);
-				current = next;
-			} catch (IOException | RuntimeException ex) {
-				disconnect(connection);
-				throw ex;
-			}
-		}
-	}
-
-	private void applyTimeout(HttpURLConnection connection) {
-		int timeout = account.getResponseTimeout();
-		if (timeout <= 0) return;
-		int millis = (int) Math.min(Integer.MAX_VALUE, timeout * 1000L);
-		connection.setConnectTimeout(millis);
-		connection.setReadTimeout(millis);
+		HttpURLConnection connection = TvHttp.open(initial, headers, account.getResponseTimeout(),
+				this::track);
+		lastStatusCode = connection.getResponseCode();
+		return connection;
 	}
 
 	private void track(HttpURLConnection connection) {
@@ -517,54 +465,12 @@ final class StalkerHttpClient {
 		connection.disconnect();
 	}
 
-	private static boolean isRedirect(int status) {
-		return (status == HttpURLConnection.HTTP_MOVED_PERM) ||
-				(status == HttpURLConnection.HTTP_MOVED_TEMP) ||
-				(status == HttpURLConnection.HTTP_SEE_OTHER) || (status == 307) || (status == 308);
-	}
-
-	private static boolean isSensitive(String name) {
-		return SENSITIVE_HEADERS.contains(name.toLowerCase(Locale.ROOT));
-	}
-
-	private static boolean sameOrigin(URI first, URI second) {
-		return first.getScheme().equalsIgnoreCase(second.getScheme()) &&
-				first.getHost().equalsIgnoreCase(second.getHost()) &&
-				(effectivePort(first) == effectivePort(second));
-	}
-
-	private static int effectivePort(URI uri) {
-		if (uri.getPort() >= 0) return uri.getPort();
-		return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
-	}
-
-	private static void validateHttpUri(URI uri) throws IOException {
-		String scheme = uri.getScheme();
-		if ((uri.getHost() == null) || (uri.getRawUserInfo() != null) ||
-				(!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
-			throw new IOException("Stalker request destination is invalid");
-		}
-	}
-
 	private Map<String, String> playbackHeaders() {
 		Map<String, String> headers = new LinkedHashMap<>();
 		headers.put("User-Agent", account.getUserAgent());
 		headers.put("Cookie", account.cookie());
 		headers.put("Referer", account.getPortalReferer());
 		return headers;
-	}
-
-	private static InputStream decode(InputStream input, @Nullable String encoding)
-			throws IOException {
-		if (encoding == null) return input;
-		String normalized = encoding.toLowerCase(Locale.ROOT);
-		if (normalized.contains("gzip")) return new GZIPInputStream(input);
-		if (normalized.contains("deflate")) return new InflaterInputStream(input);
-		throw new IOException("Unsupported Stalker content encoding: " + encoding);
-	}
-
-	private static void close(@Nullable InputStream input) throws IOException {
-		if (input != null) input.close();
 	}
 
 	@FunctionalInterface
