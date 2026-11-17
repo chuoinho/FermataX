@@ -96,8 +96,17 @@ public final class TvHttp {
 				(status == HttpURLConnection.HTTP_SEE_OTHER) || (status == 307) || (status == 308);
 	}
 
-	private static boolean isSensitive(String name) {
+	public static boolean isSensitive(String name) {
 		return SENSITIVE_HEADERS.contains(name.toLowerCase(Locale.ROOT));
+	}
+
+	/** False when either side is not a valid http(s) URL, so credentials stay put. */
+	public static boolean sameOrigin(URI first, URI second) {
+		try {
+			return sameOrigin(validate(first), validate(second));
+		} catch (IOException ex) {
+			return false;
+		}
 	}
 
 	private static boolean sameOrigin(URL first, URL second) {

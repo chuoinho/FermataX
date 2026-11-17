@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
+import me.aap.fermata.addon.tv.TvHttp;
+
 final class StalkerJsonParser {
 	/**
 	 * Every key read below. Other fields are skipped while parsing: a Ministra channel has about
@@ -151,7 +153,7 @@ final class StalkerJsonParser {
 		});
 	}
 
-	StalkerPlaybackLink parseLink(InputStream input, Map<String, String> baseHeaders)
+	StalkerPlaybackLink parseLink(InputStream input, Map<String, String> baseHeaders, URI portal)
 			throws IOException {
 		Object root = read(input);
 		Object js = unwrap(root);
@@ -159,11 +161,11 @@ final class StalkerJsonParser {
 		if (js instanceof Map<?, ?> map) command = first(map, "cmd", "url", "link");
 		else if (js instanceof String value) command = value;
 		if (blank(command)) throw invalid(errorMessage(root));
-		return parseCommand(command, baseHeaders);
+		return parseCommand(command, baseHeaders, portal);
 	}
 
-	static StalkerPlaybackLink parseCommand(String command, Map<String, String> baseHeaders)
-			throws IOException {
+	static StalkerPlaybackLink parseCommand(String command, Map<String, String> baseHeaders,
+			URI portal) throws IOException {
 		String value = command.trim();
 		for (String prefix : new String[]{"ffmpeg ", "auto "}) {
 			if (value.regionMatches(true, 0, prefix, 0, prefix.length())) {
@@ -177,10 +179,10 @@ final class StalkerJsonParser {
 			value = value.substring(1, value.length() - 1);
 		}
 
-		Map<String, String> headers = new LinkedHashMap<>(baseHeaders);
+		Map<String, String> named = new LinkedHashMap<>();
 		int pipe = value.indexOf('|');
 		if (pipe >= 0) {
-			parseHeaders(value.substring(pipe + 1), headers);
+			parseHeaders(value.substring(pipe + 1), named);
 			value = value.substring(0, pipe);
 		}
 		value = value.trim();
@@ -191,6 +193,10 @@ final class StalkerJsonParser {
 					!"https".equalsIgnoreCase(scheme))) {
 				throw invalid("Stalker portal returned an unsupported stream URL");
 			}
+			Map<String, String> headers = new LinkedHashMap<>(baseHeaders);
+			// The MAC cookie is the portal login; only headers the command names go to other hosts.
+			if (!TvHttp.sameOrigin(uri, portal)) headers.keySet().removeIf(TvHttp::isSensitive);
+			headers.putAll(named);
 			return new StalkerPlaybackLink(uri, headers);
 		} catch (IllegalArgumentException ex) {
 			throw new IOException("Stalker portal returned an invalid stream URL", ex);

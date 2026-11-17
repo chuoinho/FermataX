@@ -297,7 +297,7 @@ final class StalkerHttpClient {
 			params.put("disable_ad", "0");
 			params.put("download", "0");
 			return request(type, "create_link", params,
-					input -> parser.parseLink(input, playbackHeaders()));
+					input -> parser.parseLink(input, playbackHeaders(), account.getPortalUri()));
 		});
 	}
 
