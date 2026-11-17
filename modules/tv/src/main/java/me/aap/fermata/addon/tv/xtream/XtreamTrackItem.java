@@ -237,6 +237,13 @@ public class XtreamTrackItem extends PlayableItemBase implements StreamItem, Str
 	@NonNull
 	@Override
 	protected FutureSupplier<MediaMetadataCompat> buildMeta(MetadataBuilder meta) {
+		long ended = epgStop;
+		if ((ended != 0) && (ended <= System.currentTimeMillis())) {
+			// The current program is over: move to the next one from the loaded EPG.
+			FutureSupplier<List<XtreamEpgItem>> loaded = epg;
+			List<XtreamEpgItem> items = (loaded == null) ? null : loaded.peek();
+			if (items != null) updateCurrent(items, false);
+		}
 		String desc = epgDesc;
 		String progIcon = epgIcon;
 		long start = epgStart;
