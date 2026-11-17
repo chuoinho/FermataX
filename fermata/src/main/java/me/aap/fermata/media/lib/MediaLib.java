@@ -474,6 +474,11 @@ public interface MediaLib {
 			return false;
 		}
 
+		/** The start a timeshift URL can really ask for, at or before {@code time}. */
+		default long getTimeShiftStart(long time) {
+			return time;
+		}
+
 		@Nullable
 		default Uri getLocation(long time, long duration) {
 			return null;

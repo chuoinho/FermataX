@@ -100,8 +100,36 @@ public class StreamEngineTest {
 		assertEquals(0, provider.prepared.size());
 	}
 
+	@Test
+	public void minutePrecisionTimeshiftSkipsTheSecondsItCannotAskFor() throws Exception {
+		FakeProvider provider = new FakeProvider();
+		RecordingListener outer = new RecordingListener();
+		StreamEngine engine = new StreamEngine(provider, outer);
+		long now = System.currentTimeMillis();
+		long start = now - now % MINUTE - 10 * MINUTE;
+		// Xtream asks for whole minutes: resuming at 5:30 must ask for 5:00 and skip 30 s.
+		set(engine, "source", archiveItem(streamItem(MINUTE), start, start + 20 * MINUTE));
+		set(engine, "state", 3);
+		set(engine, "startTime", start);
+		set(engine, "endTime", start + 20 * MINUTE);
+		set(engine, "position", 2 * MINUTE + 30_000L);
+		set(engine, "startStamp", now - 3 * MINUTE);
+
+		provider.listener.onEngineEnded(provider.engine);
+
+		assertEquals(1, provider.prepared.size());
+		PlayableItem i = provider.prepared.get(0);
+		assertEquals(start + 5 * MINUTE, Long.parseLong(i.getLocation().getQueryParameter("t")));
+		assertEquals(30_000L, i.getOffset(), 1_000L);
+		long recorded = Math.min(start + 20 * MINUTE, System.currentTimeMillis()) - (start + 5 * MINUTE);
+		assertEquals(recorded, Long.parseLong(i.getLocation().getQueryParameter("d")), 1_000L);
+	}
+
 	private static ArchiveItem archiveItem(long start, long end) {
-		StreamItem parent = streamItem();
+		return archiveItem(streamItem(), start, end);
+	}
+
+	private static ArchiveItem archiveItem(StreamItem parent, long start, long end) {
 		return (ArchiveItem) Proxy.newProxyInstance(ArchiveItem.class.getClassLoader(),
 				new Class<?>[]{ArchiveItem.class}, (proxy, method, args) -> switch (method.getName()) {
 					case "getParent" -> parent;
@@ -133,10 +161,16 @@ public class StreamEngineTest {
 	}
 
 	private static StreamItem streamItem() {
+		return streamItem(1);
+	}
+
+	/** A stream whose timeshift URLs can start only at multiples of {@code precision} ms. */
+	private static StreamItem streamItem(long precision) {
 		return (StreamItem) Proxy.newProxyInstance(StreamItem.class.getClassLoader(),
 				new Class<?>[]{StreamItem.class}, (proxy, method, args) -> switch (method.getName()) {
 					case "getLocation" -> (args == null) ? Uri.parse("http://panel.test/live") :
 							Uri.parse("http://panel.test/shift?t=" + args[0] + "&d=" + args[1]);
+					case "getTimeShiftStart" -> (long) args[0] - (long) args[0] % precision;
 					case "isSeekable" -> true;
 					case "isStream", "isLiveStream" -> true;
 					case "equals" -> proxy == args[0];

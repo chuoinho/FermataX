@@ -327,6 +327,12 @@ public class XtreamTrackItem extends PlayableItemBase implements StreamItem, Str
 		return (time <= now) && (time >= getArchiveStartTime(now));
 	}
 
+	/** Xtream timeshift URLs give the start in whole minutes. */
+	@Override
+	public long getTimeShiftStart(long time) {
+		return time - Math.floorMod(time, 60_000L);
+	}
+
 	@Nullable
 	@Override
 	public Uri getLocation(long time, long duration) {

@@ -254,6 +254,7 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 	private PlayableItem createItem() {
 		PlayableItem src = source;
 		Uri u = null;
+		long skip = 0;
 
 		if (src instanceof StreamItem) {
 			StreamItem s = (StreamItem) source;
@@ -261,12 +262,17 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 				u = s.getLocation();
 				position = System.currentTimeMillis() - startTime;
 			} else {
-				u = s.getLocation(startTime + position, Long.MAX_VALUE);
+				long time = startTime + position;
+				long start = shiftStart(s, time);
+				skip = time - start;
+				u = s.getLocation(start, Long.MAX_VALUE);
 			}
 		} else if (src instanceof ArchiveItem) {
 			ArchiveItem a = (ArchiveItem) source;
 			if (position == -1) position = 0;
-			long start = a.getStartTime() + position;
+			long time = a.getStartTime() + position;
+			long start = shiftStart(a.getParent(), time);
+			skip = time - start;
 			// A programme still on air is recorded only up to now; never ask for the future.
 			u = a.getParent().getLocation(start, Math.min(a.getEndTime(), currentTimeMillis()) - start);
 		}
@@ -276,8 +282,14 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 			onEngineError(this, new IllegalArgumentException("Failed to play " + source.getName()));
 			return null;
 		} else {
-			return new Stream(src, u);
+			return new Stream(src, u, skip);
 		}
+	}
+
+	/** The URL may start earlier than asked (e.g. whole minutes); the player skips the gap. */
+	private static long shiftStart(StreamItem s, long time) {
+		long start = s.getTimeShiftStart(time);
+		return ((start <= time) && s.isSeekable(start)) ? start : time;
 	}
 
 	@Override
@@ -555,16 +567,23 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 
 	private static final class Stream extends PlayableItemWrapper {
 		private final Uri location;
+		private final long offset;
 
-		public Stream(PlayableItem item, Uri location) {
+		public Stream(PlayableItem item, Uri location, long offset) {
 			super(item);
 			this.location = location;
+			this.offset = offset;
 		}
 
 		@NonNull
 		@Override
 		public Uri getLocation() {
 			return location;
+		}
+
+		@Override
+		public long getOffset() {
+			return offset;
 		}
 	}
 }
