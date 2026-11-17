@@ -226,7 +226,7 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 				this.position = position;
 			}
 		} else {
-			this.position = Math.min(position, endTime - startTime);
+			this.position = Math.min(position, Math.min(endTime, currentTimeMillis()) - startTime);
 		}
 
 		lag = 0;
@@ -267,7 +267,8 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 			ArchiveItem a = (ArchiveItem) source;
 			if (position == -1) position = 0;
 			long start = a.getStartTime() + position;
-			u = a.getParent().getLocation(start, a.getEndTime() - start);
+			// A programme still on air is recorded only up to now; never ask for the future.
+			u = a.getParent().getLocation(start, Math.min(a.getEndTime(), currentTimeMillis()) - start);
 		}
 
 		if (u == null) {
@@ -491,15 +492,20 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 	}
 
 	/**
-	 * A timeshift URL covers a fixed span (Xtream asks for start..now), so it ends while the
-	 * viewer is still behind live. Request the next span from the current position instead.
+	 * A timeshift URL covers a fixed span (start..now), so it ends while the viewer is still
+	 * behind live, in a live stream or in a programme still on air. Request the next span from
+	 * the current position instead.
 	 */
 	private boolean resumeTimeShift() {
-		if (!(source instanceof StreamItem s) || (startTime <= 0) || (startStamp == 0)) return false;
+		PlayableItem src = source;
+		StreamItem s = (src instanceof StreamItem i) ? i :
+				(src instanceof ArchiveItem a) ? a.getParent() : null;
+		if ((s == null) || (startTime <= 0) || (startStamp == 0)) return false;
 		long now = currentTimeMillis();
 		if (now - startStamp < 10_000L) return false; // Served next to nothing: stop, do not loop.
 		long pos = position();
 		long time = startTime + pos;
+		if ((src instanceof ArchiveItem) && (endTime - time < 10_000L)) return false; // Finished.
 		if ((now - time < 30_000L) || !s.isSeekable(time)) return false; // At the live edge.
 		position = pos;
 		lag = 0;

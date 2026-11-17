@@ -1,6 +1,5 @@
 package me.aap.fermata.addon.tv.xtream;
 
-import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.async.Completed.completedNull;
 
 import androidx.annotation.NonNull;
@@ -18,12 +17,20 @@ import me.aap.utils.text.SharedTextBuilder;
  */
 public class XtreamWatchFromBeginningItem extends XtreamArchiveItem {
 	public static final String SCHEME = "tvxwb";
+	private final XtreamEpgItem current;
 
+	/** Covers the whole programme; StreamEngine requests only what has aired so far. */
 	private XtreamWatchFromBeginningItem(String id, @NonNull XtreamTrackItem track,
 																			 XtreamEpgItem current) {
-		super(id, track, current.start, Math.max(System.currentTimeMillis(), current.start + 60000L),
+		super(id, track, current.start, current.end,
 				track.getLib().getContext().getString(R.string.xtream_watch_from_beginning),
 				current.title, current.icon);
+		this.current = current;
+	}
+
+	@Override
+	public XtreamEpgItem getNext() {
+		return current.getNext();
 	}
 
 	public static FutureSupplier<? extends Item> create(@NonNull TvRootItem root, String id) {
@@ -79,12 +86,6 @@ public class XtreamWatchFromBeginningItem extends XtreamArchiveItem {
 	@Override
 	public FutureSupplier<PlayableItem> getPrevPlayable() {
 		return completedNull();
-	}
-
-	@NonNull
-	@Override
-	public FutureSupplier<PlayableItem> getNextPlayable() {
-		return completed(getParent());
 	}
 
 	@Override

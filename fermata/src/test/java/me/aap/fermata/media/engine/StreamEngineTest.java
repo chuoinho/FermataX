@@ -17,6 +17,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
+import me.aap.fermata.media.lib.MediaLib.ArchiveItem;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
 import me.aap.fermata.media.lib.MediaLib.StreamItem;
 
@@ -55,6 +56,65 @@ public class StreamEngineTest {
 		assertEquals(0, provider.prepared.size());
 	}
 
+	@Test
+	public void airingArchiveAsksOnlyForRecordedTimeAndThenContinues() throws Exception {
+		FakeProvider provider = new FakeProvider();
+		RecordingListener outer = new RecordingListener();
+		StreamEngine engine = new StreamEngine(provider, outer);
+		long now = System.currentTimeMillis();
+		long start = now - 10 * MINUTE;
+		// "Watch from beginning": the programme ends in 5 minutes; we are 5 minutes behind.
+		set(engine, "source", archiveItem(start, now + 5 * MINUTE));
+		set(engine, "state", 3);
+		set(engine, "startTime", start);
+		set(engine, "endTime", now + 5 * MINUTE);
+		set(engine, "position", 2 * MINUTE);
+		set(engine, "startStamp", now - 3 * MINUTE);
+
+		provider.listener.onEngineEnded(provider.engine);
+
+		assertEquals(0, outer.endedCount);
+		assertEquals(1, provider.prepared.size());
+		Uri u = provider.prepared.get(0).getLocation();
+		assertEquals(start + 5 * MINUTE, Long.parseLong(u.getQueryParameter("t")), 5_000L);
+		assertEquals(5 * MINUTE, Long.parseLong(u.getQueryParameter("d")), 5_000L);
+	}
+
+	@Test
+	public void finishedArchiveEndsSoTheNextItemPlays() throws Exception {
+		FakeProvider provider = new FakeProvider();
+		RecordingListener outer = new RecordingListener();
+		StreamEngine engine = new StreamEngine(provider, outer);
+		long now = System.currentTimeMillis();
+		long start = now - 60 * MINUTE;
+		set(engine, "source", archiveItem(start, start + 30 * MINUTE));
+		set(engine, "state", 3);
+		set(engine, "startTime", start);
+		set(engine, "endTime", start + 30 * MINUTE);
+		set(engine, "position", 29 * MINUTE);
+		set(engine, "startStamp", now - MINUTE + 3_000L);
+
+		provider.listener.onEngineEnded(provider.engine);
+
+		assertEquals(1, outer.endedCount);
+		assertEquals(0, provider.prepared.size());
+	}
+
+	private static ArchiveItem archiveItem(long start, long end) {
+		StreamItem parent = streamItem();
+		return (ArchiveItem) Proxy.newProxyInstance(ArchiveItem.class.getClassLoader(),
+				new Class<?>[]{ArchiveItem.class}, (proxy, method, args) -> switch (method.getName()) {
+					case "getParent" -> parent;
+					case "getStartTime" -> start;
+					case "getEndTime" -> end;
+					case "isStream", "isSeekable" -> true;
+					case "equals" -> proxy == args[0];
+					case "hashCode" -> System.identityHashCode(proxy);
+					case "toString" -> "TestArchiveItem";
+					default -> defaultValue(method.getReturnType());
+				});
+	}
+
 	/** Playing from {@code start + position}, started at {@code startStamp}. */
 	private static void shifted(StreamEngine engine, long start, long position, long startStamp)
 			throws Exception {
@@ -76,7 +136,7 @@ public class StreamEngineTest {
 		return (StreamItem) Proxy.newProxyInstance(StreamItem.class.getClassLoader(),
 				new Class<?>[]{StreamItem.class}, (proxy, method, args) -> switch (method.getName()) {
 					case "getLocation" -> (args == null) ? Uri.parse("http://panel.test/live") :
-							Uri.parse("http://panel.test/shift?t=" + args[0]);
+							Uri.parse("http://panel.test/shift?t=" + args[0] + "&d=" + args[1]);
 					case "isSeekable" -> true;
 					case "isStream", "isLiveStream" -> true;
 					case "equals" -> proxy == args[0];
