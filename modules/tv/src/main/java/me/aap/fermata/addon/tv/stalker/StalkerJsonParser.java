@@ -19,9 +19,27 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 
 final class StalkerJsonParser {
+	/**
+	 * Every key read below. Other fields are skipped while parsing: a Ministra channel has about
+	 * 30 fields plus nested cmds arrays, too much to hold for tens of thousands of channels.
+	 * Add a key here when a parser starts reading it.
+	 */
+	static final Set<String> USED_KEYS = Set.of(
+			"archive", "archive_duration", "category", "category_id", "ch_id", "channel_id", "cmd",
+			"command", "count", "cover", "data", "descr", "description", "end", "episode",
+			"episode_id", "episode_number", "error", "genre_id", "icon", "id", "is_series", "js",
+			"link", "logo", "mark_archive", "max_page_items", "message", "movie_id", "msg", "name",
+			"not_valid", "not_valid_token", "number", "page_size", "per_page", "plot", "poster",
+			"program_id", "real_id", "result", "results", "screenshot_uri", "season", "season_id",
+			"season_number", "series", "series_id", "start", "start_timestamp", "status", "stop",
+			"stop_timestamp", "stream_icon", "success", "time", "time_to", "title", "token", "total",
+			"total_items", "tv_archive", "tv_archive_duration", "tv_genre_id", "url", "valid",
+			"video_id");
+
 	String parseToken(InputStream input) throws IOException {
 		Object js = unwrap(read(input));
 		if (js instanceof Map<?, ?> map) {
@@ -376,7 +394,7 @@ final class StalkerJsonParser {
 		throw invalid("Stalker portal returned an unexpected response");
 	}
 
-	private static Object read(InputStream input) throws IOException {
+	static Object read(InputStream input) throws IOException {
 		try (JsonReader reader = new JsonReader(new InputStreamReader(prepare(input), UTF_8))) {
 			return readValue(reader);
 		} catch (IllegalStateException ex) {
@@ -401,7 +419,11 @@ final class StalkerJsonParser {
 	private static Map<String, Object> readObject(JsonReader reader) throws IOException {
 		Map<String, Object> result = new LinkedHashMap<>();
 		reader.beginObject();
-		while (reader.hasNext()) result.put(reader.nextName(), readValue(reader));
+		while (reader.hasNext()) {
+			String name = reader.nextName();
+			if (USED_KEYS.contains(name)) result.put(name, readValue(reader));
+			else reader.skipValue();
+		}
 		reader.endObject();
 		return result;
 	}

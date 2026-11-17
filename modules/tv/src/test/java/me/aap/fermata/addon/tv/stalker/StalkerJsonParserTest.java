@@ -8,8 +8,13 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -96,6 +101,40 @@ public class StalkerJsonParserTest {
 		assertThrows(IOException.class, () -> parser.parseToken(json("<html>error</html>")));
 		assertThrows(IOException.class, () -> StalkerJsonParser.parseCommand(
 				"ffmpeg udp://239.0.0.1:1234", Map.of()));
+	}
+
+	@Test
+	public void keepsOnlyFieldsTheParserUses() throws Exception {
+		// Ministra channels carry ~30 fields and nested cmds arrays; keeping them all for tens of
+		// thousands of channels can exhaust the heap.
+		Object root = StalkerJsonParser.read(json("{\"js\":{\"total_items\":\"1\",\"data\":[" +
+				"{\"id\":\"10\",\"cmd\":\"ffmpeg http://s.invalid/10\",\"censored\":\"0\"," +
+				"\"cmds\":[{\"id\":\"1\",\"url\":\"http://s.invalid/10\"}]," +
+				"\"monitoring_status\":{\"a\":[1,2,3]}}]}}"));
+
+		Map<?, ?> js = (Map<?, ?>) ((Map<?, ?>) root).get("js");
+		Map<?, ?> channel = (Map<?, ?>) ((List<?>) js.get("data")).get(0);
+		assertEquals(Set.of("id", "cmd"), channel.keySet());
+		assertEquals("1", js.get("total_items"));
+	}
+
+	@Test
+	public void everyKeyReadByTheParserIsKept() throws Exception {
+		String source = new String(Files.readAllBytes(Paths.get(
+				"src/main/java/me/aap/fermata/addon/tv/stalker/StalkerJsonParser.java")), UTF_8);
+		Matcher call = Pattern.compile(
+				"(?:first|firstInt|firstOr)\\(map,\\s*(?:\\w+,\\s*)?((?:\"[^\"]+\",?\\s*)+)\\)" +
+						"|(?:get|containsKey)\\((\"[^\"]+\")\\)").matcher(source);
+		int found = 0;
+		while (call.find()) {
+			String keys = (call.group(1) != null) ? call.group(1) : call.group(2);
+			Matcher key = Pattern.compile("\"([^\"]+)\"").matcher(keys);
+			while (key.find()) {
+				found++;
+				assertTrue(key.group(1), StalkerJsonParser.USED_KEYS.contains(key.group(1)));
+			}
+		}
+		assertTrue(found > 50);
 	}
 
 	private static ByteArrayInputStream json(String value) {
