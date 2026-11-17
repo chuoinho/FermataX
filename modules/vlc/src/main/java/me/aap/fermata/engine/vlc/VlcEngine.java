@@ -288,11 +288,11 @@ public class VlcEngine extends MediaEngineBase
 		IMedia media = source.getMedia();
 		long off = source.getItem().getOffset();
 		this.source = source.prepare();
-		pendingPosition = -1;
+		// VLC ignores setTime before playing; the Playing event applies it.
+		pendingPosition = (off > 0) ? off : -1;
 		parkedVideoTrack = NO_TRACK; // track ids belong to the previous media
 		player.setMedia(media);
 		source.release();
-		if (off > 0) player.setTime(off);
 		recordDiagnostic("prepared", DiagnosticScope.ESSENTIAL, DiagnosticPriority.STATE,
 				source.getItem(), prepareGeneration, "ready", null);
 		listener.onEnginePrepared(this);
