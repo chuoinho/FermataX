@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
@@ -41,8 +42,11 @@ import org.chromium.net.CronetEngine;
 import java.net.CookieHandler;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -95,7 +99,7 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		CookieManager cookieManager = new CookieManager();
 		cookieManager.setCookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
 		CookieHandler.setDefault(cookieManager);
-		return new DefaultHttpDataSource.Factory();
+		return new DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true);
 	}
 
 	private final Context context;
@@ -259,8 +263,9 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		remoteRequest = request;
 		Uri uri = (request == null) ? source.getLocation()
 				: Uri.parse(request.getLocation().toString());
-		MediaItem m = MediaItem.fromUri(uri);
-		isHls = Util.inferContentType(uri) == C.CONTENT_TYPE_HLS;
+		isHls = (Util.inferContentType(uri) == C.CONTENT_TYPE_HLS) || isHlsUrl(uri.toString());
+		MediaItem m = isHls ? new MediaItem.Builder().setUri(uri)
+				.setMimeType(MimeTypes.APPLICATION_M3U8).build() : MediaItem.fromUri(uri);
 		if (request != null) {
 			ResolvedRemotePlaybackRequest resolved;
 			try {
@@ -281,6 +286,7 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 			MediaSource mediaSource = mediaSources.createMediaSource(m);
 			player.setMediaSource(mediaSource);
 			player.prepare();
+			prepareWatchdog.arm(EXO_PREPARE_TIMEOUT_MS);
 			return;
 		}
 		Map<String, String> headers = source.getRequestHeaders();
@@ -296,6 +302,30 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		}
 		player.prepare();
 		prepareWatchdog.arm(EXO_PREPARE_TIMEOUT_MS);
+	}
+
+	/** IPTV panels serve HLS from scripts such as {@code live.php?extension=m3u8}. */
+	static boolean isHlsUrl(String url) {
+		URI u;
+		try {
+			u = new URI(url);
+		} catch (URISyntaxException ex) {
+			return false;
+		}
+		String path = u.getRawPath();
+		if ((path != null) && path.toLowerCase(Locale.ROOT).endsWith(".m3u8")) return true;
+		String query = u.getRawQuery();
+		if (query == null) return false;
+		for (String param : query.split("&")) {
+			int eq = param.indexOf('=');
+			if (eq < 0) continue;
+			String name = param.substring(0, eq);
+			if ((name.equalsIgnoreCase("extension") || name.equalsIgnoreCase("output")) &&
+					param.substring(eq + 1).equalsIgnoreCase("m3u8")) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void playbackRequestFailed(PlayableItem source, long generation, Throwable error) {
