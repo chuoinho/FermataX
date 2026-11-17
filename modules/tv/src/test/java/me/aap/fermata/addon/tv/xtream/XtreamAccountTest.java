@@ -79,6 +79,17 @@ public class XtreamAccountTest extends Assert {
 		XtreamSourceItem.requireAccountRevision(replacement, 1, 0);
 	}
 
+	@Test
+	public void timeshiftStartUsesPanelTimezone() {
+		XtreamAccount account = account("panel.test", "user", "pass", 0, "Portal", 20);
+		long start = java.time.Instant.parse("2026-01-15T10:00:00Z").toEpochMilli();
+
+		String berlin = account.buildTimeshiftStreamUrl(5, start, 30 * 60000L, "Europe/Berlin");
+		assertTrue(berlin, berlin.endsWith("/timeshift/user/pass/30/2026-01-15:11-00/5.ts"));
+		String unknown = account.buildTimeshiftStreamUrl(5, start, 30 * 60000L, null);
+		assertTrue(unknown, unknown.endsWith("/30/2026-01-15:10-00/5.ts"));
+	}
+
 	private static XtreamAccount account(String host, String user, String password, int output,
 			String name, int timeout) {
 		return new XtreamAccount(7, name, 0, host, 8080, user, password, output,

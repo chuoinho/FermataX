@@ -69,6 +69,12 @@ public class XtreamApi {
 		return DiagnosticSourceOperation.observe(future, "tv_source", requestType);
 	}
 
+	/** Null until user_info has loaded, or when the panel does not report it. */
+	@androidx.annotation.Nullable
+	public String getServerTimezone() {
+		return repository.peekServerTimezone();
+	}
+
 	public void warmUp() {
 		repository.warmUp();
 	}

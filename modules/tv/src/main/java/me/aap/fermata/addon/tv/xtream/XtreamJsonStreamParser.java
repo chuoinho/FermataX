@@ -30,6 +30,7 @@ public class XtreamJsonStreamParser {
 			long[] expiryTime = new long[1];
 			int[] activeConnections = {-1};
 			int[] maxConnections = {-1};
+			String timezone = null;
 			r.beginObject();
 
 			while (r.hasNext()) {
@@ -62,6 +63,13 @@ public class XtreamJsonStreamParser {
 						}
 					}
 					r.endObject();
+				} else if ("server_info".equals(name) && (r.peek() == JsonToken.BEGIN_OBJECT)) {
+					r.beginObject();
+					while (r.hasNext()) {
+						if ("timezone".equals(r.nextName())) timezone = nextString(r);
+						else r.skipValue();
+					}
+					r.endObject();
 				} else {
 					switch (name) {
 						case "message":
@@ -76,7 +84,7 @@ public class XtreamJsonStreamParser {
 
 			r.endObject();
 			return new XtreamStatus(seenAuth[0] ? auth[0] : (status[0] != null), status[0],
-					message[0], expiryTime[0], activeConnections[0], maxConnections[0]);
+					message[0], expiryTime[0], activeConnections[0], maxConnections[0], timezone);
 		} catch (IllegalStateException ex) {
 			throw invalid(ex);
 		}

@@ -49,6 +49,12 @@ public class XtreamJsonStreamParserTest extends Assert {
 		assertEquals(4102444800L, status.getExpiryTime());
 		assertEquals(2, status.getActiveConnections());
 		assertEquals(3, status.getMaxConnections());
+		assertNull(status.getTimezone());
+
+		XtreamStatus withServer = new XtreamJsonStreamParser().parseStatus(input("""
+				{"user_info":{"auth":1},"server_info":{"url":"x","timezone":"Europe/Berlin"}}
+				"""));
+		assertEquals("Europe/Berlin", withServer.getTimezone());
 	}
 
 	@Test

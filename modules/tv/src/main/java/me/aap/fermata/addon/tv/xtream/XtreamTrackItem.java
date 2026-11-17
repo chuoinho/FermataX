@@ -334,7 +334,8 @@ public class XtreamTrackItem extends PlayableItemBase implements StreamItem, Str
 		long now = System.currentTimeMillis();
 		if (time >= now) return getLocation();
 		return Uri.parse(requireCurrentAccount()
-				.buildTimeshiftStreamUrl(getStreamId(), time, duration));
+				.buildTimeshiftStreamUrl(getStreamId(), time, duration,
+						getXtreamSource().getApi().getServerTimezone()));
 	}
 
 	@Override

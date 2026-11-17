@@ -30,6 +30,6 @@ public class XtreamEpgProgramTest extends Assert {
 				"user", "pass", 0, null, 0);
 
 		assertEquals("http://example.com:8080/timeshift/user/pass/90/2024-01-01:00-00/42.ts",
-				account.buildTimeshiftStreamUrl(42, 1704067200000L, 90 * 60000L));
+				account.buildTimeshiftStreamUrl(42, 1704067200000L, 90 * 60000L, null));
 	}
 }

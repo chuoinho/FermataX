@@ -19,6 +19,7 @@ import me.aap.utils.function.CheckedConsumer;
 final class XtreamRepository {
 	private final XtreamJsonStreamParser parser;
 	private final XtreamHttpClient http;
+	private final FutureRef<XtreamStatus> status = FutureRef.create(this::validate);
 	private final FutureRef<List<XtreamCategory>> liveCategories =
 			FutureRef.create(this::loadLiveCategories);
 	private final FutureRef<List<XtreamCategory>> vodCategories =
@@ -79,13 +80,22 @@ final class XtreamRepository {
 		return epg.computeIfAbsent(streamId, key -> FutureRef.create(() -> loadEpg(streamId))).get();
 	}
 
+	/** The panel timezone if user_info has loaded; starts loading it otherwise. */
+	@Nullable
+	String peekServerTimezone() {
+		XtreamStatus s = status.get().peek();
+		return (s == null) ? null : s.getTimezone();
+	}
+
 	void warmUp() {
+		status.get();
 		getLiveCategories();
 		getVodCategories();
 		getSeriesCategories();
 	}
 
 	void clearCache() {
+		status.clear();
 		liveCategories.clear();
 		vodCategories.clear();
 		seriesCategories.clear();
