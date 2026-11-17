@@ -27,9 +27,11 @@ public class RemotePlaybackRequestTest {
 				.redirectPolicy(ALLOW_LISTED_ORIGINS).allowOrigin(CDN).build();
 		RemotePlaybackRequest request = new RemotePlaybackRequest(TARGET,
 				profile, ignored -> Map.of("Authorization", "Bearer private",
-						"Cookie", "session=private", "Accept", "video/*"));
+						"Cookie", "session=private", "Referer", "https://origin.invalid/",
+						"Accept", "video/*"));
 		Set<PlaybackRequestProfile.EngineCapability> capabilities = Set.of(
 				REDIRECT_ORIGIN_POLICY, REQUEST_HEADERS, AUTHORIZATION_HEADER, COOKIE_HEADER,
+				PlaybackRequestProfile.EngineCapability.REFERER_HEADER,
 				PlaybackRequestProfile.EngineCapability.CROSS_ORIGIN_REQUESTS);
 
 		ResolvedRemotePlaybackRequest resolved = request.resolve(1, capabilities);
@@ -40,6 +42,7 @@ public class RemotePlaybackRequestTest {
 		assertEquals("session=private", origin.get("Cookie"));
 		assertFalse(redirected.containsKey("Authorization"));
 		assertFalse(redirected.containsKey("Cookie"));
+		assertFalse(redirected.containsKey("Referer"));
 		assertEquals("video/*", redirected.get("Accept"));
 		assertFalse(request.toString().contains("origin.invalid"));
 		assertFalse(request.toString().contains("private"));

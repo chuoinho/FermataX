@@ -55,8 +55,7 @@ public final class ResolvedRemotePlaybackRequest {
 		if (PlaybackRequestProfile.Origin.from(location).equals(destination)) return targetHeaders;
 
 		LinkedHashMap<String, String> restricted = new LinkedHashMap<>(targetHeaders);
-		restricted.remove("Authorization");
-		restricted.remove("Cookie");
+		PlaybackRequestProfile.removeCrossOriginHeaders(restricted);
 		return Collections.unmodifiableMap(restricted);
 	}
 

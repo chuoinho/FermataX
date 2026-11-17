@@ -23,7 +23,7 @@ final class StalkerPlayback {
 	static PlaybackRequestProfile profile(URI target, String diagnostic) {
 		return PlaybackRequestProfile.builder(target, diagnostic)
 				.headerReference(PlaybackRequestProfile.HeaderReference.of("stalker-playback"))
-				.redirectPolicy(PlaybackRequestProfile.RedirectPolicy.SAME_ORIGIN)
+				.redirectPolicy(PlaybackRequestProfile.RedirectPolicy.ANY_ORIGIN)
 				.build();
 	}
 }
