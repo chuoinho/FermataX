@@ -19,6 +19,13 @@ public class PreferenceViewStoreTest {
 	}
 
 	@Test
+	public void typedUriIsStoredWhenLeavingTheField() {
+		assertTrue(PreferenceView.shouldStoreOnFocusLoss(true, "panel.example", ""));
+		assertFalse(PreferenceView.shouldStoreOnFocusLoss(true, "panel.example", "panel.example"));
+		assertFalse(PreferenceView.shouldStoreOnFocusLoss(false, "user", ""));
+	}
+
+	@Test
 	public void plainTextIsAlwaysStored() {
 		assertTrue(PreferenceView.shouldStoreOnChange(false, 0, 1));
 	}

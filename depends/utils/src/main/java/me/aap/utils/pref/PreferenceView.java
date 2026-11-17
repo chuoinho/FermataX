@@ -333,6 +333,15 @@ public class PreferenceView extends ConstraintLayout {
 				return false;
 			});
 		}
+		t.setOnFocusChangeListener((v, has) -> {
+			if (has) return;
+			String typed = t.getText().toString();
+			if (o.trim) typed = typed.trim();
+			String stored = o.store.getStringPref(o.pref);
+			if (shouldStoreOnFocusLoss(storeOnSubmit, typed, (stored == null) ? "" : stored)) {
+				storeValue.run();
+			}
+		});
 		t.setText(o.store.getStringPref(o.pref));
 		t.addTextChangedListener(new TextWatcher() {
 			@Override
@@ -370,6 +379,12 @@ public class PreferenceView extends ConstraintLayout {
 	// auto-fill can react without waiting for submit; typed characters still wait.
 	static boolean shouldStoreOnChange(boolean storeOnSubmit, int before, int count) {
 		return !storeOnSubmit || (count > 1);
+	}
+
+	// Leaving a field ends the edit like Next/Done: the value is complete, and forms can
+	// validate it (the OK button stays hidden until every required field is stored).
+	static boolean shouldStoreOnFocusLoss(boolean storeOnSubmit, String typed, String stored) {
+		return storeOnSubmit && !typed.equals(stored);
 	}
 
 	private boolean clickDialogOkIfVisible() {
