@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -33,11 +34,13 @@ final class StalkerHttpClient {
 	private final StalkerAccount account;
 	private final StalkerJsonParser parser = new StalkerJsonParser();
 	private final StalkerErrorMapper errors;
+	/** Guards endpoint and token only; network calls run outside it except (re)authentication. */
 	private final Object sessionLock = new Object();
-	private final Object connectionLock = new Object();
+	/** Connection of the task running on the current thread, so cancel() closes the right one. */
+	private final ThreadLocal<AtomicReference<HttpURLConnection>> taskConnection =
+			new ThreadLocal<>();
 	private String endpoint;
 	private String token;
-	private HttpURLConnection activeConnection;
 	private volatile int lastStatusCode;
 
 	StalkerHttpClient(StalkerAccount account, android.content.Context context) {
@@ -188,37 +191,62 @@ final class StalkerHttpClient {
 	}
 
 	private <T> FutureSupplier<T> task(Task<T> task) {
+		AtomicReference<HttpURLConnection> active = new AtomicReference<>();
 		FutureSupplier<T> future = App.get().getExecutor().submitTask(() -> {
-			synchronized (sessionLock) {
-				try {
-					return task.run();
-				} catch (Throwable error) {
-					throw errors.map(error);
-				}
+			taskConnection.set(active);
+			try {
+				return task.run();
+			} catch (Throwable error) {
+				throw errors.map(error);
+			} finally {
+				taskConnection.remove();
 			}
 		});
-		future.onCancel(this::cancelActiveRequest);
+		future.onCancel(() -> {
+			HttpURLConnection connection = active.getAndSet(null);
+			if (connection != null) connection.disconnect();
+		});
 		return future;
 	}
 
 	private void ensureSession() throws IOException {
-		if ((endpoint != null) && (token != null)) return;
-		IOException last = null;
-		for (String candidate : account.getEndpointCandidates()) {
-			try {
-				String newToken = handshake(candidate);
-				endpoint = candidate;
-				token = newToken;
-				loadProfile();
-				return;
-			} catch (IOException ex) {
-				last = ex;
-				endpoint = null;
-				token = null;
+		synchronized (sessionLock) {
+			if ((endpoint != null) && (token != null)) return;
+			IOException last = null;
+			for (String candidate : account.getEndpointCandidates()) {
+				try {
+					String newToken = handshake(candidate);
+					endpoint = candidate;
+					token = newToken;
+					loadProfile();
+					return;
+				} catch (IOException ex) {
+					last = ex;
+					endpoint = null;
+					token = null;
+				}
 			}
+			if (last != null) throw last;
+			throw new IOException("Stalker portal URL is invalid");
 		}
-		if (last != null) throw last;
-		throw new IOException("Stalker portal URL is invalid");
+	}
+
+	/**
+	 * Handshakes again unless another task already replaced the rejected token.
+	 * @return {endpoint, token} to retry with
+	 */
+	private String[] refreshSession(String rejectedEndpoint, @Nullable String rejectedToken,
+			boolean reloadProfile) throws IOException {
+		synchronized (sessionLock) {
+			if ((token != null) && !token.equals(rejectedToken)) return new String[]{endpoint, token};
+			String current = (endpoint != null) ? endpoint : rejectedEndpoint;
+			token = null;
+			String newToken = handshake(current);
+			endpoint = current;
+			token = newToken;
+			if (reloadProfile) loadProfile();
+			return new String[]{endpoint, token};
+		}
 	}
 
 	private String handshake(String candidate) throws IOException {
@@ -342,28 +370,27 @@ final class StalkerHttpClient {
 		params.put("action", action);
 		params.putAll(extra);
 		params.put("JsHttpRequest", JS_REQUEST);
+		String currentEndpoint;
+		String currentToken;
+		synchronized (sessionLock) {
+			if ((endpoint == null) || (token == null)) ensureSession(); // reset by another task
+			currentEndpoint = endpoint;
+			currentToken = token;
+		}
+		boolean reloadProfile = !("stb".equals(type) && "get_profile".equals(action));
 		try {
-			return execute(endpoint, params, token, responseParser);
+			return execute(currentEndpoint, params, currentToken, responseParser);
 		} catch (StalkerErrorMapper.HttpStatusException status) {
 			if ((status.status != HttpURLConnection.HTTP_UNAUTHORIZED) &&
 					(status.status != HttpURLConnection.HTTP_FORBIDDEN)) throw status;
-			token = null;
-			String currentEndpoint = endpoint;
-			String newToken = handshake(currentEndpoint);
-			endpoint = currentEndpoint;
-			token = newToken;
-			if (!("stb".equals(type) && "get_profile".equals(action))) loadProfile();
-			return execute(endpoint, params, token, responseParser);
 		} catch (IOException failure) {
 			String message = failure.getMessage();
 			if ((message == null) || !message.toLowerCase(Locale.ROOT).contains("token")) {
 				throw failure;
 			}
-			String currentEndpoint = endpoint;
-			token = handshake(currentEndpoint);
-			if (!("stb".equals(type) && "get_profile".equals(action))) loadProfile();
-			return execute(currentEndpoint, params, token, responseParser);
 		}
+		String[] session = refreshSession(currentEndpoint, currentToken, reloadProfile);
+		return execute(session[0], params, session[1], responseParser);
 	}
 
 	private <T> T execute(String endpoint, Map<String, String> params, @Nullable String token,
@@ -383,7 +410,7 @@ final class StalkerHttpClient {
 
 		HttpURLConnection connection = open(URI.create(builder.build().toString()), headers);
 		try {
-			int status = lastStatusCode;
+			int status = connection.getResponseCode();
 			if (status != HttpURLConnection.HTTP_OK) {
 				close(connection.getErrorStream());
 				throw new StalkerErrorMapper.HttpStatusException(status,
@@ -406,7 +433,7 @@ final class StalkerHttpClient {
 		headers.put("Range", "bytes=0-0");
 		HttpURLConnection connection = open(link.uri(), headers);
 		try {
-			int status = lastStatusCode;
+			int status = connection.getResponseCode();
 			if ((status != HttpURLConnection.HTTP_OK) &&
 					(status != HttpURLConnection.HTTP_PARTIAL)) {
 				close(connection.getErrorStream());
@@ -480,25 +507,14 @@ final class StalkerHttpClient {
 	}
 
 	private void track(HttpURLConnection connection) {
-		synchronized (connectionLock) {
-			activeConnection = connection;
-		}
+		AtomicReference<HttpURLConnection> active = taskConnection.get();
+		if (active != null) active.set(connection);
 	}
 
 	private void disconnect(HttpURLConnection connection) {
-		synchronized (connectionLock) {
-			if (activeConnection == connection) activeConnection = null;
-		}
+		AtomicReference<HttpURLConnection> active = taskConnection.get();
+		if (active != null) active.compareAndSet(connection, null);
 		connection.disconnect();
-	}
-
-	private void cancelActiveRequest() {
-		HttpURLConnection connection;
-		synchronized (connectionLock) {
-			connection = activeConnection;
-			activeConnection = null;
-		}
-		if (connection != null) connection.disconnect();
 	}
 
 	private static boolean isRedirect(int status) {
