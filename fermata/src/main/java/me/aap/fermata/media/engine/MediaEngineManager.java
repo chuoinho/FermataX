@@ -28,6 +28,7 @@ import me.aap.fermata.diagnostics.DiagnosticScope;
 import me.aap.fermata.media.engine.MediaEngine.Listener;
 import me.aap.fermata.media.lib.MediaLib;
 import me.aap.fermata.media.lib.MediaLib.PlayableItem;
+import me.aap.fermata.media.lib.MediaLib.StreamItem;
 import me.aap.fermata.media.net.PlaybackRequestProfile.EngineCapability;
 import me.aap.fermata.media.net.RemotePlaybackItem;
 import me.aap.fermata.media.pref.MediaLibPrefs;
@@ -433,7 +434,9 @@ public class MediaEngineManager implements PreferenceStore.Listener {
 		}
 	}
 
+	/** Time-shift engine for live feeds and catch-up; VOD in a stream item plays as a file. */
 	private static boolean isStream(PlayableItem i) {
+		if ((i instanceof StreamItem) && !i.isLiveStream()) return false;
 		return i.isStream() && i.isSeekable();
 	}
 
