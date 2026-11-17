@@ -79,10 +79,6 @@ final class XtreamRepository {
 		return epg.computeIfAbsent(streamId, key -> FutureRef.create(() -> loadEpg(streamId))).get();
 	}
 
-	FutureSupplier<XtreamChannel> getFirstLiveStream() {
-		return request("get_live_streams", null, null, parser::parseFirstLiveStream);
-	}
-
 	void warmUp() {
 		getLiveCategories();
 		getVodCategories();

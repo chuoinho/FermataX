@@ -61,33 +61,6 @@ final class XtreamHttpClient {
 		});
 	}
 
-	<T> FutureSupplier<T> probe(String url, ProbeHandler<T> handler) {
-		URL requestUrl;
-
-		try {
-			requestUrl = new URL(url);
-		} catch (IOException ex) {
-			return failed(errors.map(ex));
-		}
-
-		return App.get().getExecutor().submitTask(() -> {
-			HttpURLConnection connection = null;
-
-			try {
-				connection = openConnection(requestUrl, "identity");
-				connection.setRequestProperty("Range", "bytes=0-0");
-				int status = connection.getResponseCode();
-				close((status >= HttpURLConnection.HTTP_BAD_REQUEST) ?
-						connection.getErrorStream() : connection.getInputStream());
-				return handler.handle(status, connection.getResponseMessage());
-			} catch (Throwable ex) {
-				throw errors.map(ex);
-			} finally {
-				if (connection != null) connection.disconnect();
-			}
-		});
-	}
-
 	private HttpURLConnection openConnection(URL requestUrl, String acceptEncoding)
 			throws IOException {
 		HttpURLConnection connection = (HttpURLConnection) requestUrl.openConnection();
@@ -121,9 +94,5 @@ final class XtreamHttpClient {
 
 	interface ResponseParser<T> {
 		T parse(InputStream in) throws IOException;
-	}
-
-	interface ProbeHandler<T> {
-		T handle(int status, String reason) throws IOException;
 	}
 }

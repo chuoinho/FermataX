@@ -22,7 +22,7 @@ public class XtreamApi {
 		XtreamErrorMapper errors = new XtreamErrorMapper(account, context);
 		XtreamHttpClient http = new XtreamHttpClient(account, errors);
 		repository = new XtreamRepository(http, new XtreamJsonStreamParser());
-		healthChecker = new XtreamHealthChecker(account, repository, http);
+		healthChecker = new XtreamHealthChecker(account, repository);
 	}
 
 	public FutureSupplier<XtreamStatus> validate() {

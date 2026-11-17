@@ -155,22 +155,6 @@ public class XtreamJsonStreamParser {
 		}
 	}
 
-	public XtreamChannel parseFirstLiveStream(InputStream in) throws IOException {
-		try (JsonReader r = reader(in)) {
-			r.beginArray();
-
-			while (r.hasNext()) {
-				XtreamChannel channel = parseLiveStream(r);
-				if (channel != null) return channel;
-			}
-
-			r.endArray();
-			return null;
-		} catch (IllegalStateException ex) {
-			throw invalid(ex);
-		}
-	}
-
 	private XtreamChannel parseLiveStream(JsonReader r) throws IOException {
 		int streamId = 0;
 		String name = null;

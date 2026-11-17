@@ -38,11 +38,6 @@ public class XtreamStatus {
 				((expiryTime > 0) && (expiryTime * 1000L < System.currentTimeMillis()));
 	}
 
-	public boolean hasFreeConnectionSlot() {
-		return (maxConnections <= 0) || (activeConnections < 0) ||
-				(activeConnections < maxConnections);
-	}
-
 	public String getStatus() {
 		return status;
 	}
