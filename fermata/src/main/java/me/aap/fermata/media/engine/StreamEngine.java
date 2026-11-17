@@ -485,9 +485,28 @@ public class StreamEngine implements MediaEngine, MediaEngine.Listener {
 
 	@Override
 	public void onEngineEnded(MediaEngine engine) {
-		if (!isPlaying()) return;
+		if (!isPlaying() || resumeTimeShift()) return;
 		state = STATE_STOPPED;
 		listener.onEngineEnded(this);
+	}
+
+	/**
+	 * A timeshift URL covers a fixed span (Xtream asks for start..now), so it ends while the
+	 * viewer is still behind live. Request the next span from the current position instead.
+	 */
+	private boolean resumeTimeShift() {
+		if (!(source instanceof StreamItem s) || (startTime <= 0) || (startStamp == 0)) return false;
+		long now = currentTimeMillis();
+		if (now - startStamp < 10_000L) return false; // Served next to nothing: stop, do not loop.
+		long pos = position();
+		long time = startTime + pos;
+		if ((now - time < 30_000L) || !s.isSeekable(time)) return false; // At the live edge.
+		position = pos;
+		lag = 0;
+		startStamp = 0;
+		PlayableItem i = createItem();
+		if (i != null) eng.prepare(i);
+		return true;
 	}
 
 	@Override

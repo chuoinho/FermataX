@@ -5,13 +5,86 @@ import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 
 import android.content.Context;
+import android.net.Uri;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+import me.aap.fermata.media.lib.MediaLib.PlayableItem;
+import me.aap.fermata.media.lib.MediaLib.StreamItem;
+
+@RunWith(RobolectricTestRunner.class)
 public class StreamEngineTest {
+	private static final long MINUTE = 60_000L;
+
+	@Test
+	public void finishedTimeshiftSpanContinuesFromCurrentPosition() throws Exception {
+		FakeProvider provider = new FakeProvider();
+		RecordingListener outer = new RecordingListener();
+		StreamEngine engine = new StreamEngine(provider, outer);
+		long now = System.currentTimeMillis();
+		long start = now - 120 * MINUTE;
+		shifted(engine, start, 30 * MINUTE, now - 20 * MINUTE);
+
+		provider.listener.onEngineEnded(provider.engine);
+
+		assertEquals(0, outer.endedCount);
+		assertEquals(1, provider.prepared.size());
+		long resumedAt = Long.parseLong(provider.prepared.get(0).getLocation().getQueryParameter("t"));
+		assertEquals(start + 50 * MINUTE, resumedAt, 5_000L);
+	}
+
+	@Test
+	public void timeshiftThatEndsAtOnceStopsInsteadOfLooping() throws Exception {
+		FakeProvider provider = new FakeProvider();
+		RecordingListener outer = new RecordingListener();
+		StreamEngine engine = new StreamEngine(provider, outer);
+		long now = System.currentTimeMillis();
+		shifted(engine, now - 120 * MINUTE, 30 * MINUTE, now - 2_000L);
+
+		provider.listener.onEngineEnded(provider.engine);
+
+		assertEquals(1, outer.endedCount);
+		assertEquals(0, provider.prepared.size());
+	}
+
+	/** Playing from {@code start + position}, started at {@code startStamp}. */
+	private static void shifted(StreamEngine engine, long start, long position, long startStamp)
+			throws Exception {
+		set(engine, "source", streamItem());
+		set(engine, "state", 3); // STATE_PLAYING
+		set(engine, "startTime", start);
+		set(engine, "endTime", start + 60 * MINUTE);
+		set(engine, "position", position);
+		set(engine, "startStamp", startStamp);
+	}
+
+	private static void set(Object target, String name, Object value) throws Exception {
+		Field f = StreamEngine.class.getDeclaredField(name);
+		f.setAccessible(true);
+		f.set(target, value);
+	}
+
+	private static StreamItem streamItem() {
+		return (StreamItem) Proxy.newProxyInstance(StreamItem.class.getClassLoader(),
+				new Class<?>[]{StreamItem.class}, (proxy, method, args) -> switch (method.getName()) {
+					case "getLocation" -> (args == null) ? Uri.parse("http://panel.test/live") :
+							Uri.parse("http://panel.test/shift?t=" + args[0]);
+					case "isSeekable" -> true;
+					case "isStream", "isLiveStream" -> true;
+					case "equals" -> proxy == args[0];
+					case "hashCode" -> System.identityHashCode(proxy);
+					case "toString" -> "TestStreamItem";
+					default -> defaultValue(method.getReturnType());
+				});
+	}
 	@Test
 	public void forwardsInnerFirstFrameAsWrapperEngine() {
 		FakeProvider provider = new FakeProvider();
@@ -45,6 +118,12 @@ public class StreamEngineTest {
 		private int audioSessionChangeCount;
 		private int audioSessionId;
 		private MediaEngine audioSessionChangeEngine;
+		private int endedCount;
+
+		@Override
+		public void onEngineEnded(MediaEngine engine) {
+			endedCount++;
+		}
 
 		@Override
 		public void onVideoFirstFrame(MediaEngine engine) {
@@ -60,9 +139,13 @@ public class StreamEngineTest {
 	}
 
 	private static final class FakeProvider implements MediaEngineProvider {
+		private final List<PlayableItem> prepared = new ArrayList<>();
 		private final MediaEngine engine = (MediaEngine) Proxy.newProxyInstance(
 				MediaEngine.class.getClassLoader(), new Class<?>[]{MediaEngine.class},
-				(proxy, method, args) -> defaultValue(method.getReturnType()));
+				(proxy, method, args) -> {
+					if (method.getName().equals("prepare")) prepared.add((PlayableItem) args[0]);
+					return defaultValue(method.getReturnType());
+				});
 		private MediaEngine.Listener listener;
 
 		@Override
