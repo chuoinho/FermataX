@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Thiết lập không cần root</string>
     <string name="car_apps_setup_title">Thiết lập Ứng dụng điện thoại</string>
     <string name="car_apps_setup_dev_off">Tùy chọn nhà phát triển đang tắt. Mở Giới thiệu điện thoại, chạm 7 lần vào Số bản dựng rồi quay lại đây.</string>
+    <string name="car_apps_setup_dev_hidden">Android không cho ứng dụng biết Tùy chọn nhà phát triển có đang bật hay không. Nếu đang tắt, mở Giới thiệu điện thoại và chạm 7 lần vào Số bản dựng. Sau đó, trong Tùy chọn nhà phát triển, bật Gỡ lỗi không dây rồi quay lại đây.</string>
     <string name="car_apps_setup_open_about">Mở Giới thiệu điện thoại</string>
     <string name="car_apps_setup_open_dev">Mở Tùy chọn nhà phát triển</string>
     <string name="car_apps_setup_notif_off">Thông báo của ứng dụng này đang tắt. Mã được nhập trong một thông báo: hãy bật thông báo rồi quay lại đây.</string>

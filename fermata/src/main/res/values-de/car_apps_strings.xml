@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Ohne Root einrichten</string>
     <string name="car_apps_setup_title">Telefon-Apps einrichten</string>
     <string name="car_apps_setup_dev_off">Die Entwickleroptionen sind deaktiviert. Öffne „Über das Telefon“, tippe 7-mal auf die Build-Nummer und kehre dann hierher zurück.</string>
+    <string name="car_apps_setup_dev_hidden">Android lässt Apps nicht sehen, ob die Entwickleroptionen aktiviert sind. Falls nicht: Öffne „Über das Telefon“ und tippe 7-mal auf die Build-Nummer. Aktiviere dann in den Entwickleroptionen „Debugging über WLAN“ und kehre hierher zurück.</string>
     <string name="car_apps_setup_open_about">„Über das Telefon“ öffnen</string>
     <string name="car_apps_setup_open_dev">Entwickleroptionen öffnen</string>
     <string name="car_apps_setup_notif_off">Benachrichtigungen sind für diese App deaktiviert. Der Kopplungscode wird in einer Benachrichtigung eingegeben. Aktiviere Benachrichtigungen und kehre dann hierher zurück.</string>

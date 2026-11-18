@@ -34,7 +34,10 @@ import me.aap.fermata.ui.carapps.PhoneAppsGuide.Mode;
 import me.aap.fermata.ui.carapps.PhoneAppsGuide.Page;
 import me.aap.fermata.ui.carapps.PhoneAppsGuide.SetupStep;
 import me.aap.fermata.ui.carapps.PhoneAppsGuide.StepState;
+import java.util.function.Function;
+
 import me.aap.utils.pref.PreferenceStore;
+import me.app.fermatax.auto.carapps.PhoneAppsReport;
 import me.app.fermatax.auto.carapps.VirtualDisplayFlags;
 
 /**
@@ -57,6 +60,7 @@ public final class AdbSetupActivity extends Activity {
 	private Button secondary;
 	/** Set up again: a new pairing was started here; the old one stays recorded until the new one replaces it. */
 	private boolean repairStarted;
+	private boolean devOn;
 
 	/** Set up again pairs anew without forgetting the old pairing: backing out keeps a working one. */
 	public static Intent intent(Context ctx, Page page) {
@@ -183,6 +187,7 @@ public final class AdbSetupActivity extends Activity {
 	@Override
 	protected void onResume() {
 		super.onResume();
+		devOn = readDeveloperOptions();
 		postPairingIfNeeded();
 		render();
 	}
@@ -244,7 +249,25 @@ public final class AdbSetupActivity extends Activity {
 	}
 
 	private boolean developerOptionsOn() {
-		return Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1;
+		return devOn;
+	}
+
+	/** Read on resume: the user turns Developer options on in Settings, outside this screen. */
+	private boolean readDeveloperOptions() {
+		// shortcut: getprop runs a short process on the UI thread, only on Android 17+ while the setting reads 0
+		return developerOptionsOn(Settings.Global.getInt(getContentResolver(),
+				Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0), Build.VERSION.SDK_INT, PhoneAppsReport::getprop);
+	}
+
+	/**
+	 * Android 17 reads development_settings_enabled (and adb_enabled) as 0 to every app: a running adbd, which only
+	 * USB or Wireless debugging starts, then shows Developer options are on.
+	 */
+	static boolean developerOptionsOn(int setting, int sdk, Function<String, String> prop) {
+		if (setting == 1) return true;
+		if (sdk < 37) return false;
+		String usb = prop.apply("sys.usb.config");
+		return ((usb != null) && usb.contains("adb")) || "running".equals(prop.apply("init.svc.adbd"));
 	}
 
 	private void render() {
@@ -331,7 +354,8 @@ public final class AdbSetupActivity extends Activity {
 		if (paired) {
 			showDone();
 		} else if (!dev) {
-			show(getString(R.string.car_apps_setup_dev_off), getString(R.string.car_apps_setup_open_about),
+			show(getString((Build.VERSION.SDK_INT >= 37) ? R.string.car_apps_setup_dev_hidden : R.string.car_apps_setup_dev_off),
+					getString(R.string.car_apps_setup_open_about),
 					() -> open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)));
 		} else if (state == AdbPairing.State.NOTIFICATIONS_OFF) {
 			show(getString(R.string.car_apps_setup_notif_off), getString(R.string.car_apps_setup_open_notif),

@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Set up without root</string>
     <string name="car_apps_setup_title">Set up Phone Apps</string>
     <string name="car_apps_setup_dev_off">Developer options are off. Open About phone, tap Build number 7 times, then come back here.</string>
+    <string name="car_apps_setup_dev_hidden">Android does not let apps see whether Developer options are on. If they are off, open About phone and tap Build number 7 times. Then, in Developer options, turn on Wireless debugging and come back here.</string>
     <string name="car_apps_setup_open_about">Open About phone</string>
     <string name="car_apps_setup_open_dev">Open developer options</string>
     <string name="car_apps_setup_notif_off">Notifications are off for this app. The pairing code is typed into a notification, so turn notifications on, then come back here.</string>

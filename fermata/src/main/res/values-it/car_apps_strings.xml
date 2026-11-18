@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Configura senza root</string>
     <string name="car_apps_setup_title">Configura App del telefono</string>
     <string name="car_apps_setup_dev_off">Le opzioni sviluppatore sono disattivate. Apri Info sul telefono, tocca 7 volte Numero build e poi torna qui.</string>
+    <string name="car_apps_setup_dev_hidden">Android non permette alle app di vedere se le opzioni sviluppatore sono attive. Se sono disattivate, apri Info sul telefono e tocca 7 volte Numero build. Poi, in Opzioni sviluppatore, attiva Debug wireless e torna qui.</string>
     <string name="car_apps_setup_open_about">Apri Info sul telefono</string>
     <string name="car_apps_setup_open_dev">Apri opzioni sviluppatore</string>
     <string name="car_apps_setup_notif_off">Le notifiche sono disattivate per questa app. Il codice si scrive in una notifica: attivale e poi torna qui.</string>

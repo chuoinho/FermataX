@@ -1,6 +1,7 @@
 package me.app.fermatax.auto.carapps.adb;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -55,6 +56,22 @@ public class AdbSetupActivityTest {
 				activity.getString(R.string.car_apps_setup_title));
 		assertNotNull(title);
 		assertEquals(button.getText().toString(), button.getContentDescription().toString());
+	}
+
+	/** Android 17 reads development_settings_enabled as 0 to apps: a running adbd then shows Developer options are on. */
+	@Test
+	public void developerOptionsOnAndroid17FollowAdbd() {
+		java.util.function.Function<String, String> none = n -> null;
+		assertTrue(AdbSetupActivity.developerOptionsOn(1, 35, none));
+		assertTrue(AdbSetupActivity.developerOptionsOn(1, 37, none));
+		assertFalse("before 17 the setting is the truth", AdbSetupActivity.developerOptionsOn(0, 36,
+				n -> "sys.usb.config".equals(n) ? "adb" : null));
+		assertTrue("USB debugging on", AdbSetupActivity.developerOptionsOn(0, 37,
+				n -> "sys.usb.config".equals(n) ? "mtp,adb" : null));
+		assertTrue("Wireless debugging on", AdbSetupActivity.developerOptionsOn(0, 37,
+				n -> "init.svc.adbd".equals(n) ? "running" : "mtp"));
+		assertFalse(AdbSetupActivity.developerOptionsOn(0, 37, n -> "init.svc.adbd".equals(n) ? "stopped" : "mtp"));
+		assertFalse("unreadable props", AdbSetupActivity.developerOptionsOn(0, 37, none));
 	}
 
 	@Test

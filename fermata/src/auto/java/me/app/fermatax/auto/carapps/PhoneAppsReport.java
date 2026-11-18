@@ -175,7 +175,7 @@ public final class PhoneAppsReport {
 	}
 
 	@Nullable
-	private static String getprop(String name) {
+	public static String getprop(String name) {
 		try {
 			Process p = new ProcessBuilder("getprop", name).redirectErrorStream(true).start();
 			String out;

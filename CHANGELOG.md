@@ -1,5 +1,12 @@
 # FermataX Changelog
 
+## [2.2.1] - 2026-11-17
+
+Fixes
+- Phone Apps (Android 17): Setup no longer says Developer options are off when they are on, and the pairing code notification now appears.
+
+---
+
 ## [2.2] - 2026-11-13
 
 What's New

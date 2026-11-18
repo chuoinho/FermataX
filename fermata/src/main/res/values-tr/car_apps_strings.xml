@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Root olmadan kur</string>
     <string name="car_apps_setup_title">Telefon Uygulamalarını kur</string>
     <string name="car_apps_setup_dev_off">Geliştirici seçenekleri kapalı. Telefon hakkında bölümünü açın, Yapı numarasına 7 kez dokunun ve buraya dönün.</string>
+    <string name="car_apps_setup_dev_hidden">Android, uygulamaların geliştirici seçeneklerinin açık olup olmadığını görmesine izin vermiyor. Kapalıysa Telefon hakkında bölümünü açın ve Yapı numarasına 7 kez dokunun. Ardından Geliştirici seçeneklerinde Kablosuz hata ayıklamayı açın ve buraya dönün.</string>
     <string name="car_apps_setup_open_about">Telefon hakkını aç</string>
     <string name="car_apps_setup_open_dev">Geliştirici seçeneklerini aç</string>
     <string name="car_apps_setup_notif_off">Bu uygulama için bildirimler kapalı. Kod bir bildirime yazılır: bildirimleri açın ve buraya dönün.</string>

@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Configurar sin root</string>
     <string name="car_apps_setup_title">Configurar Apps del teléfono</string>
     <string name="car_apps_setup_dev_off">Las opciones de desarrollador están desactivadas. Abre Acerca del teléfono, toca 7 veces el número de compilación y vuelve aquí.</string>
+    <string name="car_apps_setup_dev_hidden">Android no permite a las apps ver si las opciones de desarrollador están activadas. Si están desactivadas, abre Acerca del teléfono y toca 7 veces el número de compilación. Después, en Opciones de desarrollador, activa Depuración inalámbrica y vuelve aquí.</string>
     <string name="car_apps_setup_open_about">Abrir Acerca del teléfono</string>
     <string name="car_apps_setup_open_dev">Abrir opciones de desarrollador</string>
     <string name="car_apps_setup_notif_off">Las notificaciones están desactivadas para esta app. El código se escribe en una notificación: actívalas y vuelve aquí.</string>

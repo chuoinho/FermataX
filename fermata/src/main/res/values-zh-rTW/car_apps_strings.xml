@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">免 Root 設定</string>
     <string name="car_apps_setup_title">設定手機應用程式</string>
     <string name="car_apps_setup_dev_off">開發人員選項已關閉。請開啟「關於手機」，連按「版本號碼」7 次，然後回到這裡。</string>
+    <string name="car_apps_setup_dev_hidden">Android 不讓應用程式得知開發人員選項是否已開啟。如果尚未開啟，請開啟「關於手機」，連按「版本號碼」7 次。接著在開發人員選項中開啟「無線偵錯」，然後回到這裡。</string>
     <string name="car_apps_setup_open_about">開啟「關於手機」</string>
     <string name="car_apps_setup_open_dev">開啟開發人員選項</string>
     <string name="car_apps_setup_notif_off">此應用程式的通知已關閉。配對碼需在通知中輸入，請開啟通知後回到這裡。</string>

@@ -55,6 +55,7 @@
     <string name="car_apps_setup_button">Настроить без root</string>
     <string name="car_apps_setup_title">Настройка приложений телефона</string>
     <string name="car_apps_setup_dev_off">Параметры разработчика отключены. Откройте «О телефоне», 7 раз нажмите на номер сборки и вернитесь сюда.</string>
+    <string name="car_apps_setup_dev_hidden">Android не позволяет приложениям узнать, включены ли параметры разработчика. Если они выключены, откройте «О телефоне» и 7 раз нажмите на номер сборки. Затем в параметрах разработчика включите «Отладка по Wi-Fi» и вернитесь сюда.</string>
     <string name="car_apps_setup_open_about">Открыть «О телефоне»</string>
     <string name="car_apps_setup_open_dev">Открыть «Для разработчиков»</string>
     <string name="car_apps_setup_notif_off">Уведомления для этого приложения отключены. Код вводится в уведомлении: включите уведомления и вернитесь сюда.</string>
