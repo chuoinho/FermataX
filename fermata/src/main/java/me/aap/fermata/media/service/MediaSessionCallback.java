@@ -1717,6 +1717,14 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		});
 	}
 
+	/** Names the item for the user; its id is internal and may carry source details. */
+	public static String playFailedMessage(Context ctx, @Nullable PlayableItem i,
+			@Nullable String cause) {
+		String name = (i == null) ? "" : i.getName();
+		return (cause == null) ? ctx.getString(R.string.err_failed_to_play, name) :
+				ctx.getString(R.string.err_failed_to_play_cause, name, cause);
+	}
+
 	@Override
 	public void onEngineError(MediaEngine engine, Throwable ex) {
 		if (!acceptsEngineCallback(engine)) return;
@@ -1746,13 +1754,11 @@ public class MediaSessionCallback extends MediaSessionCompat.Callback
 		};
 
 		if (safeCause != null) {
-			msg = lib.getContext().getResources()
-					.getString(R.string.err_failed_to_play_cause, i, safeCause);
+			msg = playFailedMessage(lib.getContext(), i, safeCause);
 		} else if (sensitive || TextUtils.isEmpty(ex.getLocalizedMessage())) {
-			msg = lib.getContext().getResources().getString(R.string.err_failed_to_play, i);
+			msg = playFailedMessage(lib.getContext(), i, null);
 		} else {
-			msg = lib.getContext().getResources()
-					.getString(R.string.err_failed_to_play_cause, i, ex.getLocalizedMessage());
+			msg = playFailedMessage(lib.getContext(), i, ex.getLocalizedMessage());
 		}
 
 		if (sensitive && (safeFailure != null)) {

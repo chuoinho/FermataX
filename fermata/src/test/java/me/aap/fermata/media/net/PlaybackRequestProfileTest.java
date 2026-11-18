@@ -6,6 +6,7 @@ import static me.aap.fermata.media.net.PlaybackRequestProfile.EngineCapability.C
 import static me.aap.fermata.media.net.PlaybackRequestProfile.EngineCapability.REQUEST_HEADERS;
 import static me.aap.fermata.media.net.PlaybackRequestProfile.EngineCapability.REDIRECT_ORIGIN_POLICY;
 import static me.aap.fermata.media.net.PlaybackRequestProfile.RedirectPolicy.ALLOW_LISTED_ORIGINS;
+import static me.aap.fermata.media.net.PlaybackRequestProfile.RedirectPolicy.ANY_ORIGIN;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -82,6 +83,24 @@ public class PlaybackRequestProfileTest {
 				() -> profile.resolveHeaders(
 						URI.create("https://unlisted.example.invalid/file.ts"), NOW,
 						reference -> Collections.emptyMap()));
+	}
+
+	@Test
+	public void anyOriginAllowsCrossOriginRequestsAndStripsSecrets() throws Exception {
+		PlaybackRequestProfile profile = profileBuilder().redirectPolicy(ANY_ORIGIN).build();
+		assertTrue(profile.isRedirectAllowed(TARGET, CDN));
+		assertTrue(profile.isRedirectAllowed(CDN, URI.create("http://edge.example.invalid/a.ts")));
+		assertTrue(profile.getRequiredEngineCapabilities().contains(CROSS_ORIGIN_REQUESTS));
+
+		PlaybackRequestProfile.ResolvedHeaders resolved = profile.resolveHeaders(CDN, NOW,
+				reference -> Map.of("Cookie", "mac=secret", "Referer", "https://media.example.invalid/",
+						"User-Agent", "MAG254"));
+
+		assertFalse(resolved.getHeaders().containsKey("Cookie"));
+		assertFalse(resolved.getHeaders().containsKey("Referer"));
+		assertEquals("MAG254", resolved.getHeaders().get("User-Agent"));
+		assertThrows(IllegalArgumentException.class,
+				() -> profile.isRedirectAllowed(TARGET, URI.create("file:///data/secret")));
 	}
 
 	@Test

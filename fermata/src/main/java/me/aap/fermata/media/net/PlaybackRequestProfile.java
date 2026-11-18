@@ -76,7 +76,9 @@ public final class PlaybackRequestProfile {
 			capabilities.add(EngineCapability.ENDPOINT_VALIDATION);
 		}
 		if (headerReference != null) capabilities.add(EngineCapability.REQUEST_HEADERS);
-		if (origins.size() > 1) capabilities.add(EngineCapability.CROSS_ORIGIN_REQUESTS);
+		if ((origins.size() > 1) || (redirectPolicy == RedirectPolicy.ANY_ORIGIN)) {
+			capabilities.add(EngineCapability.CROSS_ORIGIN_REQUESTS);
+		}
 		requiredEngineCapabilities = Collections.unmodifiableSet(capabilities);
 	}
 
@@ -122,14 +124,14 @@ public final class PlaybackRequestProfile {
 			case SAME_ORIGIN -> current.equals(target) && destination.equals(target);
 			case ALLOW_LISTED_ORIGINS -> allowedOrigins.contains(current)
 					&& allowedOrigins.contains(destination);
-			case VALIDATED_ENDPOINTS -> true;
+			case ANY_ORIGIN, VALIDATED_ENDPOINTS -> true;
 		};
 	}
 
 	boolean isRequestOriginAllowed(URI requestUri) {
 		Origin origin = Origin.from(validateHttpUri(requestUri, "request URI"));
 		return (redirectPolicy == RedirectPolicy.VALIDATED_ENDPOINTS) ||
-				allowedOrigins.contains(origin);
+				(redirectPolicy == RedirectPolicy.ANY_ORIGIN) || allowedOrigins.contains(origin);
 	}
 
 	/**
@@ -166,13 +168,7 @@ public final class PlaybackRequestProfile {
 			throw new PlaybackRequestValidationException("Header resolver returned no result");
 		}
 		LinkedHashMap<String, String> headers = validateHeaders(resolved);
-		boolean crossOrigin = !Origin.from(targetUri).equals(requestOrigin);
-		if (crossOrigin) {
-			headers.remove("Authorization");
-			headers.remove("Cookie");
-			headers.remove("Referer");
-			headers.remove("Origin");
-		}
+		if (!Origin.from(targetUri).equals(requestOrigin)) removeCrossOriginHeaders(headers);
 
 		EnumSet<EngineCapability> capabilities = requiredEngineCapabilities.isEmpty()
 				? EnumSet.noneOf(EngineCapability.class)
@@ -187,6 +183,14 @@ public final class PlaybackRequestProfile {
 			capabilities.add(EngineCapability.USER_AGENT_HEADER);
 		}
 		return new ResolvedHeaders(headers, capabilities);
+	}
+
+	/** Credentials and origin-bearing headers never leave the target origin. */
+	static void removeCrossOriginHeaders(Map<String, String> headers) {
+		headers.remove("Authorization");
+		headers.remove("Cookie");
+		headers.remove("Referer");
+		headers.remove("Origin");
 	}
 
 	@Override
@@ -300,6 +304,11 @@ public final class PlaybackRequestProfile {
 		DENY,
 		SAME_ORIGIN,
 		ALLOW_LISTED_ORIGINS,
+		/**
+		 * Any http(s) origin, for portals that redirect to CDNs chosen at play time. Credentials and
+		 * origin headers are still sent to the target origin only.
+		 */
+		ANY_ORIGIN,
 		/** Every hop must pass the request's endpoint validator before connection. */
 		VALIDATED_ENDPOINTS
 	}

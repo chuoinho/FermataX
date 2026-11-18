@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
@@ -23,6 +24,7 @@ import androidx.media3.common.util.Util;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.datasource.cronet.CronetDataSource;
 import androidx.media3.datasource.cronet.CronetUtil;
@@ -40,8 +42,12 @@ import org.chromium.net.CronetEngine;
 import java.net.CookieHandler;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
@@ -93,7 +99,7 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		CookieManager cookieManager = new CookieManager();
 		cookieManager.setCookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
 		CookieHandler.setDefault(cookieManager);
-		return new DefaultHttpDataSource.Factory();
+		return new DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true);
 	}
 
 	private final Context context;
@@ -113,6 +119,40 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 	private void recordDiagnostic(String name, DiagnosticScope scope, DiagnosticPriority priority,
 			@Nullable PlayableItem item, long generation, @Nullable String reason,
 			@Nullable String errorClass) {
+		recordDiagnostic(name, scope, priority, item, generation, reason, errorClass, null);
+	}
+
+	private void recordError(@Nullable PlayableItem item, long generation, @Nullable Throwable error) {
+		recordDiagnostic("engine_error", DiagnosticScope.ESSENTIAL, DiagnosticPriority.ERROR, item,
+				generation, null, (error == null) ? "unknown" : error.getClass().getSimpleName(),
+				errorDetails(error));
+	}
+
+	/**
+	 * Stable error details for diagnostics: R8 renames exception classes in release builds, so the
+	 * class name alone is unreadable. Messages are left out because they may contain URLs.
+	 */
+	static Map<String, Object> errorDetails(@Nullable Throwable error) {
+		Map<String, Object> details = new LinkedHashMap<>();
+		if (error instanceof PlaybackException pe) details.put("error_code", pe.getErrorCodeName());
+		StringBuilder chain = new StringBuilder();
+		int depth = 0;
+		for (Throwable c = (error == null) ? null : error.getCause(); (c != null) && (depth < 5);
+				 c = c.getCause(), depth++) {
+			if (chain.length() > 0) chain.append('>');
+			chain.append(c.getClass().getSimpleName());
+			if ((c instanceof HttpDataSource.InvalidResponseCodeException http) &&
+					!details.containsKey("status")) {
+				details.put("status", http.responseCode);
+			}
+		}
+		if (chain.length() > 0) details.put("failure", chain.toString());
+		return details;
+	}
+
+	private void recordDiagnostic(String name, DiagnosticScope scope, DiagnosticPriority priority,
+			@Nullable PlayableItem item, long generation, @Nullable String reason,
+			@Nullable String errorClass, @Nullable Map<String, Object> details) {
 		try {
 			DiagnosticEvent.Builder event = DiagnosticEvent.builder("engine_exoplayer", name)
 					.scope(scope).priority(priority)
@@ -124,6 +164,9 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 					.put("remote", item instanceof RemotePlaybackItem);
 			if (reason != null) event.put("reason", reason);
 			if (errorClass != null) event.put("error_class", errorClass);
+			if (details != null) {
+				for (Map.Entry<String, Object> e : details.entrySet()) event.put(e.getKey(), e.getValue());
+			}
 			FermataApplication.get().getDiagnostics().record(event.build());
 		} catch (Throwable ignored) {
 			// Diagnostics must never affect ExoPlayer callbacks or playback.
@@ -220,8 +263,9 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		remoteRequest = request;
 		Uri uri = (request == null) ? source.getLocation()
 				: Uri.parse(request.getLocation().toString());
-		MediaItem m = MediaItem.fromUri(uri);
-		isHls = Util.inferContentType(uri) == C.CONTENT_TYPE_HLS;
+		isHls = (Util.inferContentType(uri) == C.CONTENT_TYPE_HLS) || isHlsUrl(uri.toString());
+		MediaItem m = isHls ? new MediaItem.Builder().setUri(uri)
+				.setMimeType(MimeTypes.APPLICATION_M3U8).build() : MediaItem.fromUri(uri);
 		if (request != null) {
 			ResolvedRemotePlaybackRequest resolved;
 			try {
@@ -242,6 +286,7 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 			MediaSource mediaSource = mediaSources.createMediaSource(m);
 			player.setMediaSource(mediaSource);
 			player.prepare();
+			prepareWatchdog.arm(EXO_PREPARE_TIMEOUT_MS);
 			return;
 		}
 		Map<String, String> headers = source.getRequestHeaders();
@@ -259,6 +304,30 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		prepareWatchdog.arm(EXO_PREPARE_TIMEOUT_MS);
 	}
 
+	/** IPTV panels serve HLS from scripts such as {@code live.php?extension=m3u8}. */
+	static boolean isHlsUrl(String url) {
+		URI u;
+		try {
+			u = new URI(url);
+		} catch (URISyntaxException ex) {
+			return false;
+		}
+		String path = u.getRawPath();
+		if ((path != null) && path.toLowerCase(Locale.ROOT).endsWith(".m3u8")) return true;
+		String query = u.getRawQuery();
+		if (query == null) return false;
+		for (String param : query.split("&")) {
+			int eq = param.indexOf('=');
+			if (eq < 0) continue;
+			String name = param.substring(0, eq);
+			if ((name.equalsIgnoreCase("extension") || name.equalsIgnoreCase("output")) &&
+					param.substring(eq + 1).equalsIgnoreCase("m3u8")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void playbackRequestFailed(PlayableItem source, long generation, Throwable error) {
 		if ((generation != prepareGeneration) || (this.source != source)) {
 			recordDiagnostic("prepare_callback_rejected", DiagnosticScope.DETAILED,
@@ -269,8 +338,7 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		releaseRemoteRequest();
 		prepareWatchdog.cancel();
 		preparing = false;
-		recordDiagnostic("engine_error", DiagnosticScope.ESSENTIAL, DiagnosticPriority.ERROR, source,
-				generation, null, (error == null) ? "unknown" : error.getClass().getSimpleName());
+		recordError(source, generation, error);
 		listener.onEngineError(this, error);
 	}
 
@@ -569,8 +637,7 @@ public class ExoPlayerEngine extends MediaEngineBase implements Player.Listener 
 		if ((item == null) || !claimEngineError(prepareGeneration)) return;
 		preparing = false;
 		buffering = false;
-		recordDiagnostic("engine_error", DiagnosticScope.ESSENTIAL, DiagnosticPriority.ERROR, source,
-				prepareGeneration, null, error.getClass().getSimpleName());
+		recordError(source, prepareGeneration, error);
 		listener.onEngineError(this, error);
 	}
 

@@ -452,6 +452,43 @@ public class StalkerHttpClientTest {
 		}
 	}
 
+	@Test
+	public void slowCatalogRequestDoesNotBlockCreateLink() throws Exception {
+		CountDownLatch started = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		try (TestServer server = new TestServer()) {
+			server.handle(request -> {
+				String action = request.query().get("action");
+				if ("get_all_channels".equals(action)) {
+					request.beginChunked(200);
+					started.countDown();
+					try {
+						release.await(10, SECONDS);
+					} catch (InterruptedException ignored) {
+						Thread.currentThread().interrupt();
+					}
+				} else if ("create_link".equals(action)) {
+					request.respond(200, "{\"js\":{\"cmd\":\"ffmpeg " +
+							server.url("/stream/1.ts") + "\"}}", null);
+				} else {
+					defaultPortalResponse(request, action);
+				}
+			});
+			StalkerHttpClient client = new StalkerHttpClient(account(server.url("/c/"), 8), null);
+			await(client.authenticate());
+			FutureSupplier<List<StalkerChannel>> channels = client.getChannels();
+			assertTrue(started.await(5, SECONDS));
+			try {
+				StalkerPlaybackLink link = client.createLink("ffmpeg http://upstream.invalid/1")
+						.get(3, SECONDS);
+				assertEquals(server.url("/stream/1.ts"), link.uri().toString());
+			} finally {
+				release.countDown();
+				channels.cancel(true);
+			}
+		}
+	}
+
 	private static StalkerPlaybackLink link(TestServer server, String path) {
 		return new StalkerPlaybackLink(URI.create(server.url(path)), Map.of());
 	}

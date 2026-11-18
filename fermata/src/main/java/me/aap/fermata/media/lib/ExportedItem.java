@@ -309,6 +309,11 @@ public class ExportedItem extends PlayableItemBase implements PlaybackPresentati
 			return getStream().isSeekable(time);
 		}
 
+		@Override
+		public long getTimeShiftStart(long time) {
+			return getStream().getTimeShiftStart(time);
+		}
+
 		@Nullable
 		@Override
 		public Uri getLocation(long time, long duration) {

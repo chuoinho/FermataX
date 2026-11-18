@@ -22,7 +22,7 @@ public class XtreamApi {
 		XtreamErrorMapper errors = new XtreamErrorMapper(account, context);
 		XtreamHttpClient http = new XtreamHttpClient(account, errors);
 		repository = new XtreamRepository(http, new XtreamJsonStreamParser());
-		healthChecker = new XtreamHealthChecker(account, repository, http);
+		healthChecker = new XtreamHealthChecker(account, repository);
 	}
 
 	public FutureSupplier<XtreamStatus> validate() {
@@ -67,6 +67,12 @@ public class XtreamApi {
 
 	private static <T> FutureSupplier<T> observe(FutureSupplier<T> future, String requestType) {
 		return DiagnosticSourceOperation.observe(future, "tv_source", requestType);
+	}
+
+	/** Null until user_info has loaded, or when the panel does not report it. */
+	@androidx.annotation.Nullable
+	public String getServerTimezone() {
+		return repository.peekServerTimezone();
 	}
 
 	public void warmUp() {

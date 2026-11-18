@@ -3,13 +3,20 @@ package me.aap.fermata.addon.tv.stalker;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -17,6 +24,7 @@ import org.robolectric.RobolectricTestRunner;
 
 @RunWith(RobolectricTestRunner.class)
 public class StalkerJsonParserTest {
+	private static final URI PORTAL = URI.create("https://portal.invalid/c/");
 	private final StalkerJsonParser parser = new StalkerJsonParser();
 
 	@Test
@@ -39,14 +47,30 @@ public class StalkerJsonParserTest {
 	public void parsesCreateLinkAndExtendedHeaders() throws Exception {
 		StalkerPlaybackLink link = parser.parseLink(json(
 				"{\"js\":{\"cmd\":\"ffmpeg https://cdn.invalid/live.m3u8|User-Agent=Portal%20Agent&Referer=https%3A%2F%2Fportal.invalid%2Fc%2F\"}}"),
-				Map.of("Cookie", "mac=redacted"));
+				Map.of("Cookie", "mac=redacted"), PORTAL);
 
 		assertEquals("https://cdn.invalid/live.m3u8", link.uri().toString());
 		assertEquals("Portal Agent", link.headers().get("User-Agent"));
 		assertEquals("https://portal.invalid/c/", link.headers().get("Referer"));
-		assertEquals("mac=redacted", link.headers().get("Cookie"));
 		assertFalse(link.toString().contains("live.m3u8"));
 		assertFalse(link.toString().contains("mac=redacted"));
+	}
+
+	@Test
+	public void keepsPortalCookieOnPortalOrigin() throws Exception {
+		Map<String, String> base = Map.of("Cookie", "mac=redacted", "Referer", "https://portal.invalid/c/",
+				"User-Agent", "MAG254");
+
+		StalkerPlaybackLink cdn = StalkerJsonParser.parseCommand(
+				"ffmpeg http://cdn.invalid/clip.ts", base, PORTAL);
+		assertNull(cdn.headers().get("Cookie"));
+		assertNull(cdn.headers().get("Referer"));
+		assertEquals("MAG254", cdn.headers().get("User-Agent"));
+
+		StalkerPlaybackLink own = StalkerJsonParser.parseCommand(
+				"ffmpeg https://PORTAL.invalid:443/play/live.php?stream=1", base, PORTAL);
+		assertEquals("mac=redacted", own.headers().get("Cookie"));
+		assertEquals("https://portal.invalid/c/", own.headers().get("Referer"));
 	}
 
 	@Test
@@ -95,7 +119,41 @@ public class StalkerJsonParserTest {
 	public void rejectsHtmlAndNonHttpPlayback() {
 		assertThrows(IOException.class, () -> parser.parseToken(json("<html>error</html>")));
 		assertThrows(IOException.class, () -> StalkerJsonParser.parseCommand(
-				"ffmpeg udp://239.0.0.1:1234", Map.of()));
+				"ffmpeg udp://239.0.0.1:1234", Map.of(), PORTAL));
+	}
+
+	@Test
+	public void keepsOnlyFieldsTheParserUses() throws Exception {
+		// Ministra channels carry ~30 fields and nested cmds arrays; keeping them all for tens of
+		// thousands of channels can exhaust the heap.
+		Object root = StalkerJsonParser.read(json("{\"js\":{\"total_items\":\"1\",\"data\":[" +
+				"{\"id\":\"10\",\"cmd\":\"ffmpeg http://s.invalid/10\",\"censored\":\"0\"," +
+				"\"cmds\":[{\"id\":\"1\",\"url\":\"http://s.invalid/10\"}]," +
+				"\"monitoring_status\":{\"a\":[1,2,3]}}]}}"));
+
+		Map<?, ?> js = (Map<?, ?>) ((Map<?, ?>) root).get("js");
+		Map<?, ?> channel = (Map<?, ?>) ((List<?>) js.get("data")).get(0);
+		assertEquals(Set.of("id", "cmd"), channel.keySet());
+		assertEquals("1", js.get("total_items"));
+	}
+
+	@Test
+	public void everyKeyReadByTheParserIsKept() throws Exception {
+		String source = new String(Files.readAllBytes(Paths.get(
+				"src/main/java/me/aap/fermata/addon/tv/stalker/StalkerJsonParser.java")), UTF_8);
+		Matcher call = Pattern.compile(
+				"(?:first|firstInt|firstOr)\\(map,\\s*(?:\\w+,\\s*)?((?:\"[^\"]+\",?\\s*)+)\\)" +
+						"|(?:get|containsKey)\\((\"[^\"]+\")\\)").matcher(source);
+		int found = 0;
+		while (call.find()) {
+			String keys = (call.group(1) != null) ? call.group(1) : call.group(2);
+			Matcher key = Pattern.compile("\"([^\"]+)\"").matcher(keys);
+			while (key.find()) {
+				found++;
+				assertTrue(key.group(1), StalkerJsonParser.USED_KEYS.contains(key.group(1)));
+			}
+		}
+		assertTrue(found > 50);
 	}
 
 	private static ByteArrayInputStream json(String value) {

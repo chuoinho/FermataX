@@ -259,7 +259,8 @@ public class XtreamAccount {
 		}
 	}
 
-	public String buildTimeshiftStreamUrl(int streamId, long startTime, long duration) {
+	public String buildTimeshiftStreamUrl(int streamId, long startTime, long duration,
+			@Nullable String timezone) {
 		long safeDuration = duration;
 		if ((safeDuration <= 0) || (safeDuration == Long.MAX_VALUE)) {
 			safeDuration = Math.max(60000L, System.currentTimeMillis() - startTime);
@@ -268,7 +269,8 @@ public class XtreamAccount {
 		try (SharedTextBuilder b = SharedTextBuilder.get()) {
 			b.append(getScheme()).append("://").append(authority()).append("/timeshift/")
 					.append(encodePath(username)).append('/').append(encodePath(password)).append('/')
-					.append(minutes).append('/').append(formatTimeshiftStart(startTime)).append('/')
+					.append(minutes).append('/').append(formatTimeshiftStart(startTime, timezone))
+					.append('/')
 					.append(streamId).append('.').append(getOutput());
 			return b.toString();
 		}
@@ -475,9 +477,10 @@ public class XtreamAccount {
 		return isNullOrBlank(ext) ? "mp4" : ext;
 	}
 
-	private static String formatTimeshiftStart(long time) {
+	/** Panels name archive files by their own wall clock; UTC when the zone is not known. */
+	private static String formatTimeshiftStart(long time, @Nullable String timezone) {
 		SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd:HH-mm", Locale.US);
-		df.setTimeZone(TimeZone.getTimeZone("UTC"));
+		df.setTimeZone(TimeZone.getTimeZone(isNullOrBlank(timezone) ? "UTC" : timezone.trim()));
 		return df.format(new Date(time));
 	}
 

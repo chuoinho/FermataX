@@ -237,6 +237,13 @@ public class XtreamTrackItem extends PlayableItemBase implements StreamItem, Str
 	@NonNull
 	@Override
 	protected FutureSupplier<MediaMetadataCompat> buildMeta(MetadataBuilder meta) {
+		long ended = epgStop;
+		if ((ended != 0) && (ended <= System.currentTimeMillis())) {
+			// The current program is over: move to the next one from the loaded EPG.
+			FutureSupplier<List<XtreamEpgItem>> loaded = epg;
+			List<XtreamEpgItem> items = (loaded == null) ? null : loaded.peek();
+			if (items != null) updateCurrent(items, false);
+		}
 		String desc = epgDesc;
 		String progIcon = epgIcon;
 		long start = epgStart;
@@ -320,6 +327,12 @@ public class XtreamTrackItem extends PlayableItemBase implements StreamItem, Str
 		return (time <= now) && (time >= getArchiveStartTime(now));
 	}
 
+	/** Xtream timeshift URLs give the start in whole minutes. */
+	@Override
+	public long getTimeShiftStart(long time) {
+		return time - Math.floorMod(time, 60_000L);
+	}
+
 	@Nullable
 	@Override
 	public Uri getLocation(long time, long duration) {
@@ -327,7 +340,8 @@ public class XtreamTrackItem extends PlayableItemBase implements StreamItem, Str
 		long now = System.currentTimeMillis();
 		if (time >= now) return getLocation();
 		return Uri.parse(requireCurrentAccount()
-				.buildTimeshiftStreamUrl(getStreamId(), time, duration));
+				.buildTimeshiftStreamUrl(getStreamId(), time, duration,
+						getXtreamSource().getApi().getServerTimezone()));
 	}
 
 	@Override

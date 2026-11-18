@@ -366,6 +366,36 @@ public class MediaEngineManagerTest {
 	}
 
 	@Test
+	public void vodStreamItemSkipsTimeShiftEngine() {
+		TestEngine raw = new TestEngine(MEDIA_ENG_MP, null);
+		TestMediaPlayerProvider vodProvider = new TestMediaPlayerProvider(true, () -> raw.engine);
+		assertSelection(manager(vodProvider).createEngineSelection(
+				null, streamItem(false), MediaEngine.Listener.DUMMY),
+				raw.engine, OWNED_NEW, RETAIN);
+
+		TestEngine delegate = new TestEngine(MEDIA_ENG_MP, null);
+		TestMediaPlayerProvider liveProvider =
+				new TestMediaPlayerProvider(true, () -> delegate.engine);
+		assertTrue(manager(liveProvider).createEngineSelection(null, streamItem(true),
+				MediaEngine.Listener.DUMMY).candidate() instanceof StreamEngine);
+	}
+
+	private static PlayableItem streamItem(boolean live) {
+		PlayableItemPrefs prefs = itemPrefs(MEDIA_ENG_MP);
+		return (PlayableItem) Proxy.newProxyInstance(PlayableItem.class.getClassLoader(),
+				new Class<?>[]{MediaLib.StreamItem.class}, (proxy, method, args) ->
+						switch (method.getName()) {
+							case "getPrefs" -> prefs;
+							case "isStream", "isSeekable" -> true;
+							case "isLiveStream" -> live;
+							case "equals" -> proxy == args[0];
+							case "hashCode" -> System.identityHashCode(proxy);
+							case "toString" -> "TestStreamItem";
+							default -> defaultValue(method.getReturnType());
+						});
+	}
+
+	@Test
 	public void builtInHelperClassifiesFactoryFailuresAsNoCandidate() {
 		TestMediaPlayerProvider failing = new TestMediaPlayerProvider(true, () -> null);
 		failing.failure = new IllegalStateException("failed");

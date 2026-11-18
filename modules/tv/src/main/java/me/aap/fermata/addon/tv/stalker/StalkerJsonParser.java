@@ -19,9 +19,29 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 
+import me.aap.fermata.addon.tv.TvHttp;
+
 final class StalkerJsonParser {
+	/**
+	 * Every key read below. Other fields are skipped while parsing: a Ministra channel has about
+	 * 30 fields plus nested cmds arrays, too much to hold for tens of thousands of channels.
+	 * Add a key here when a parser starts reading it.
+	 */
+	static final Set<String> USED_KEYS = Set.of(
+			"archive", "archive_duration", "category", "category_id", "ch_id", "channel_id", "cmd",
+			"command", "count", "cover", "data", "descr", "description", "end", "episode",
+			"episode_id", "episode_number", "error", "genre_id", "icon", "id", "is_series", "js",
+			"link", "logo", "mark_archive", "max_page_items", "message", "movie_id", "msg", "name",
+			"not_valid", "not_valid_token", "number", "page_size", "per_page", "plot", "poster",
+			"program_id", "real_id", "result", "results", "screenshot_uri", "season", "season_id",
+			"season_number", "series", "series_id", "start", "start_timestamp", "status", "stop",
+			"stop_timestamp", "stream_icon", "success", "time", "time_to", "title", "token", "total",
+			"total_items", "tv_archive", "tv_archive_duration", "tv_genre_id", "url", "valid",
+			"video_id");
+
 	String parseToken(InputStream input) throws IOException {
 		Object js = unwrap(read(input));
 		if (js instanceof Map<?, ?> map) {
@@ -133,7 +153,7 @@ final class StalkerJsonParser {
 		});
 	}
 
-	StalkerPlaybackLink parseLink(InputStream input, Map<String, String> baseHeaders)
+	StalkerPlaybackLink parseLink(InputStream input, Map<String, String> baseHeaders, URI portal)
 			throws IOException {
 		Object root = read(input);
 		Object js = unwrap(root);
@@ -141,11 +161,11 @@ final class StalkerJsonParser {
 		if (js instanceof Map<?, ?> map) command = first(map, "cmd", "url", "link");
 		else if (js instanceof String value) command = value;
 		if (blank(command)) throw invalid(errorMessage(root));
-		return parseCommand(command, baseHeaders);
+		return parseCommand(command, baseHeaders, portal);
 	}
 
-	static StalkerPlaybackLink parseCommand(String command, Map<String, String> baseHeaders)
-			throws IOException {
+	static StalkerPlaybackLink parseCommand(String command, Map<String, String> baseHeaders,
+			URI portal) throws IOException {
 		String value = command.trim();
 		for (String prefix : new String[]{"ffmpeg ", "auto "}) {
 			if (value.regionMatches(true, 0, prefix, 0, prefix.length())) {
@@ -159,10 +179,10 @@ final class StalkerJsonParser {
 			value = value.substring(1, value.length() - 1);
 		}
 
-		Map<String, String> headers = new LinkedHashMap<>(baseHeaders);
+		Map<String, String> named = new LinkedHashMap<>();
 		int pipe = value.indexOf('|');
 		if (pipe >= 0) {
-			parseHeaders(value.substring(pipe + 1), headers);
+			parseHeaders(value.substring(pipe + 1), named);
 			value = value.substring(0, pipe);
 		}
 		value = value.trim();
@@ -173,6 +193,10 @@ final class StalkerJsonParser {
 					!"https".equalsIgnoreCase(scheme))) {
 				throw invalid("Stalker portal returned an unsupported stream URL");
 			}
+			Map<String, String> headers = new LinkedHashMap<>(baseHeaders);
+			// The MAC cookie is the portal login; only headers the command names go to other hosts.
+			if (!TvHttp.sameOrigin(uri, portal)) headers.keySet().removeIf(TvHttp::isSensitive);
+			headers.putAll(named);
 			return new StalkerPlaybackLink(uri, headers);
 		} catch (IllegalArgumentException ex) {
 			throw new IOException("Stalker portal returned an invalid stream URL", ex);
@@ -376,7 +400,7 @@ final class StalkerJsonParser {
 		throw invalid("Stalker portal returned an unexpected response");
 	}
 
-	private static Object read(InputStream input) throws IOException {
+	static Object read(InputStream input) throws IOException {
 		try (JsonReader reader = new JsonReader(new InputStreamReader(prepare(input), UTF_8))) {
 			return readValue(reader);
 		} catch (IllegalStateException ex) {
@@ -401,7 +425,11 @@ final class StalkerJsonParser {
 	private static Map<String, Object> readObject(JsonReader reader) throws IOException {
 		Map<String, Object> result = new LinkedHashMap<>();
 		reader.beginObject();
-		while (reader.hasNext()) result.put(reader.nextName(), readValue(reader));
+		while (reader.hasNext()) {
+			String name = reader.nextName();
+			if (USED_KEYS.contains(name)) result.put(name, readValue(reader));
+			else reader.skipValue();
+		}
 		reader.endObject();
 		return result;
 	}

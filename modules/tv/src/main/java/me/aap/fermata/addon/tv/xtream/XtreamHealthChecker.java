@@ -4,20 +4,21 @@ import static me.aap.utils.async.Completed.completed;
 import static me.aap.utils.async.Completed.failed;
 
 import java.io.IOException;
-import java.net.HttpURLConnection;
 
 import me.aap.utils.async.FutureSupplier;
 
+/**
+ * Rejects a source only when the account is certainly unusable (bad login, expired, inactive).
+ * Catalog and stream availability are not checked: a slow or dead first channel or a busy
+ * connection slot must not prevent adding a valid account (#861).
+ */
 final class XtreamHealthChecker {
 	private final XtreamAccount account;
 	private final XtreamRepository repository;
-	private final XtreamHttpClient http;
 
-	XtreamHealthChecker(XtreamAccount account, XtreamRepository repository,
-										 XtreamHttpClient http) {
+	XtreamHealthChecker(XtreamAccount account, XtreamRepository repository) {
 		this.account = account;
 		this.repository = repository;
-		this.http = http;
 	}
 
 	FutureSupplier<XtreamHealth> check() {
@@ -25,29 +26,7 @@ final class XtreamHealthChecker {
 		return repository.validate().then(status -> {
 			health.setStatus(status);
 			IOException failure = health.accountFailure();
-			return (failure != null) ? failed(failure) : checkCategories(health);
-		});
-	}
-
-	private FutureSupplier<XtreamHealth> checkCategories(XtreamHealth health) {
-		return repository.getLiveCategories().then(live -> repository.getVodCategories().then(vod ->
-				repository.getSeriesCategories().then(series -> {
-					health.setCategoryCounts(live.size(), vod.size(), series.size());
-					if (health.getTotalCategories() == 0) return failed(health.noCategoriesFailure());
-					return live.isEmpty() ? completed(health) : probeFirstLiveStream(health);
-				})));
-	}
-
-	private FutureSupplier<XtreamHealth> probeFirstLiveStream(XtreamHealth health) {
-		return repository.getFirstLiveStream().then(channel -> {
-			if (channel == null) return failed(health.noLiveStreamsFailure());
-			health.setTestedStream(channel);
-			return http.probe(account.buildLiveStreamUrl(channel.getStreamId()), (status, reason) -> {
-				health.setStreamStatusCode(status);
-				if ((status == HttpURLConnection.HTTP_OK) ||
-						(status == HttpURLConnection.HTTP_PARTIAL)) return health;
-				throw health.streamFailure(status, reason);
-			});
+			return (failure != null) ? failed(failure) : completed(health);
 		});
 	}
 }

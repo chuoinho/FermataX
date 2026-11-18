@@ -83,8 +83,13 @@ class XtreamArchiveItem extends XtreamEpgItem implements ArchiveItem, PlayableIt
 	@Override
 	public FutureSupplier<PlayableItem> getNextPlayable() {
 		XtreamEpgItem next = getNext();
-		return (next instanceof XtreamArchiveItem) && !((XtreamArchiveItem) next).isExpired()
-				? completed((XtreamArchiveItem) next) : completed(getParent());
+		if ((next instanceof XtreamArchiveItem a) && !a.isExpired()) return completed(a);
+		// The next programme is still on air: keep the delay instead of jumping to live.
+		if ((next != null) && (next.getStartTime() <= System.currentTimeMillis()) &&
+				getParent().isCatchupSupported()) {
+			return completed(XtreamWatchFromBeginningItem.create(getParent(), next));
+		}
+		return completed(getParent());
 	}
 
 	@Override

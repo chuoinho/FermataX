@@ -183,13 +183,12 @@ public class XtreamSourceItem extends ItemContainer<XtreamSectionItem> implement
 				&& (a.getResponseTimeout() == b.getResponseTimeout());
 	}
 
+	/** Scheme and port are left out: panels move to https or a new port without a new catalog. */
 	static boolean sameCatalog(XtreamAccount a, XtreamAccount b) {
 		if (a == b) return true;
 		if ((a == null) || (b == null)) return false;
 		return (a.getSourceId() == b.getSourceId())
-				&& (a.getSchemeIndex() == b.getSchemeIndex())
 				&& Objects.equals(a.getHost(), b.getHost())
-				&& (a.getPort() == b.getPort())
 				&& Objects.equals(a.getUsername(), b.getUsername());
 	}
 
