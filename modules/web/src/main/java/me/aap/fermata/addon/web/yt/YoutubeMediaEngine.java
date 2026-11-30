@@ -1083,6 +1083,7 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		b.addItem(me.aap.fermata.R.id.video_scaling,
 				ResourcesCompat.getDrawable(r, R.drawable.video_scaling, ctx.getTheme()),
 				r.getString(me.aap.fermata.R.string.video_scaling)).setSubmenu(this::videoScalingMenu);
+		XfPlayerMenu.contributeMenu(web, b, this, ctx, r);
 		b.addItem(R.id.yt_auto_fullscreen, null, r.getString(R.string.yt_auto_fullscreen))
 				.setChecked(web.getAddon().getAutoFullscreen(), false).setHandler(this);
 	}
@@ -1106,6 +1107,8 @@ class YoutubeMediaEngine implements MediaEngine, OverlayMenu.SelectionHandler {
 		if (itemId == R.id.yt_auto_fullscreen) {
 			YoutubeAddon addon = web.getAddon();
 			addon.setAutoFullscreen(!addon.getAutoFullscreen());
+			return true;
+		} else if (XfPlayerMenu.handleMenu(web, item)) {
 			return true;
 		} else if (itemId == me.aap.fermata.R.id.video_scaling_best) {
 			web.setScale(VideoScale.CONTAIN);

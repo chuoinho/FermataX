@@ -208,6 +208,12 @@ public final class StremioWebView extends FermataWebView {
 		bridge.setCaptureEnabled(enabled);
 	}
 
+	boolean playExternalStream(String streamUrl) {
+		if (!(getSourceFragment() instanceof StremioWebFragment fragment)) return false;
+		fragment.playExternalStream(streamUrl);
+		return true;
+	}
+
 	boolean interceptPlayerRoute(String route) {
 		return (getSourceFragment() instanceof StremioWebFragment fragment) &&
 				fragment.interceptPlayerRoute(this, route);

@@ -5,13 +5,22 @@ import static android.view.KeyEvent.KEYCODE_ENTER;
 import static android.view.KeyEvent.KEYCODE_NUMPAD_ENTER;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.LEFT;
 import static java.util.Objects.requireNonNull;
 import static me.aap.fermata.util.Utils.dynCtx;
 
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.constraintlayout.widget.ConstraintLayout;
 
@@ -38,7 +47,8 @@ public class WebToolBarMediator implements ToolBarView.Mediator {
 		WebBrowserFragment b = (WebBrowserFragment) f;
 		EditText t = createAddress(tb, b);
 		String url = b.getUrl();
-		if (url != null) t.setText(url);
+		if (url != null) t.setText(xfShownAddress(url));
+		if (b.xfHasTabs()) t.setHint(R.string.xf_browser_hint);
 		addView(tb, t, R.id.browser_addr, LEFT);
 		int backSide = TopBarMediatorSupport.getBackButtonSide(tb);
 		addButton(tb, R.drawable.forward, v ->
@@ -47,9 +57,13 @@ public class WebToolBarMediator implements ToolBarView.Mediator {
 			addButton(tb, me.aap.fermata.R.drawable.home, v -> b.goHome(), R.id.browser_home, backSide);
 		}
 		TopBarMediatorSupport.installBackButton(tb, this);
+		if (b.xfHasTabs()) xfAddTabCount(tb, b, t.getCurrentTextColor());
 		addButton(tb, R.drawable.clear, v -> t.setText(""), R.id.browser_addr_clear);
+		if (b.xfCanHideBar()) addButton(tb, R.drawable.fullscreen, v -> b.xfHideBar(), R.id.fullscreen);
 		addButton(tb, me.aap.fermata.R.drawable.bookmark_filled, v ->
 				onBookmarksButtonClick(b), me.aap.fermata.R.id.bookmarks);
+		addButton(tb, me.aap.fermata.R.drawable.more, v ->
+				onMenuButtonClick(b), R.id.browser_menu);
 		FermataWebView wv = b.getWebView();
 		setButtonsVisibility(tb, (wv != null) && wv.canGoBack(), (wv != null) && wv.canGoForward());
 		ToolBarView.Mediator.super.enable(tb, f);
@@ -60,9 +74,55 @@ public class WebToolBarMediator implements ToolBarView.Mediator {
 		f.getActivityDelegate().getToolBarMenu().show(f::bookmarksMenu);
 	}
 
+	private void onMenuButtonClick(WebBrowserFragment f) {
+		f.getActivityDelegate().getToolBarMenu().show(f::browserMenu);
+	}
+
 	public void setAddress(ToolBarView tb, String addr) {
 		EditText et = tb.findViewById(R.id.browser_addr);
-		if (et != null) et.setText(addr);
+		if (et != null) et.setText(xfShownAddress(addr));
+		xfSetTabCount(tb.findViewById(R.id.browser_tabs));
+	}
+
+	private static String xfShownAddress(String addr) {
+		return ((addr != null) && XfWebSync.isStartPage(addr)) ? "" : addr;
+	}
+
+	private void xfAddTabCount(ToolBarView tb, WebBrowserFragment b, int color) {
+		Context ctx = tb.getContext();
+		TextView c = new TextView(ctx);
+		ConstraintLayout.LayoutParams lp = setLayoutParams(c, 0, MATCH_PARENT);
+		lp.horizontalWeight = 1;
+		lp.dimensionRatio = "1:1";
+		c.setGravity(Gravity.CENTER);
+		c.setTextColor(color);
+		c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+		c.setTypeface(Typeface.DEFAULT_BOLD);
+		c.setIncludeFontPadding(false);
+		GradientDrawable box = new GradientDrawable();
+		box.setCornerRadius(UiUtils.toPx(ctx, 4));
+		box.setStroke(UiUtils.toIntPx(ctx, 2), color);
+		int in = UiUtils.toIntPx(ctx, 12);
+		c.setBackground(new InsetDrawable(box, in));
+		c.setContentDescription(ctx.getString(R.string.xf_open_tabs));
+		c.setFocusable(true);
+		c.setOnClickListener(v -> b.goHome());
+		addView(tb, c, R.id.browser_tabs);
+		xfSetTabCount(c);
+	}
+
+	private static void xfSetTabCount(View v) {
+		if (v instanceof TextView c) c.setText(String.valueOf(XfWebTabs.list().size()));
+	}
+
+	static void xfTabsChanged(FermataWebView v) {
+		v.getActivity().onSuccess(a -> {
+			ActivityFragment f = a.getActiveFragment();
+			if ((f != null) && (f.getToolBarMediator() instanceof WebToolBarMediator)) {
+				ToolBarView tb = a.getToolBar();
+				if (tb != null) xfSetTabCount(tb.findViewById(R.id.browser_tabs));
+			}
+		});
 	}
 
 	/**

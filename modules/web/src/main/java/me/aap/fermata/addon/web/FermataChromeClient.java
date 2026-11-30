@@ -79,6 +79,15 @@ public class FermataChromeClient extends WebChromeClient {
 	}
 
 	@Override
+	public void onReceivedTitle(WebView view, String title) {
+		super.onReceivedTitle(view, title);
+		if (view.getClass() == FermataWebView.class) {
+			XfWebTabs.titleChanged(view.getUrl(), title);
+			WebToolBarMediator.xfTabsChanged((FermataWebView) view);
+		}
+	}
+
+	@Override
 	public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
 		Context ctx = view.getContext();
 		ActivityDelegate.get(ctx).createDialogBuilder(ctx)
@@ -230,6 +239,7 @@ public class FermataChromeClient extends WebChromeClient {
 
 	protected void setFullScreen(MainActivityDelegate a, boolean fullScreen) {
 		a.setVideoMode(fullScreen, null);
+		me.aap.fermata.ui.view.TopBarController.refresh(a);
 	}
 
 	public boolean canEnterFullScreen() {
@@ -284,7 +294,7 @@ public class FermataChromeClient extends WebChromeClient {
 
 	// Fullscreen touch hook; YoutubeChromeClient routes it to the control panel.
 	protected boolean onTouchEvent(View v, MotionEvent event) {
-		return false;
+		return web.xfPullDownTouch(v, event);
 	}
 
 	@Override

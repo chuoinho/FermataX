@@ -57,7 +57,8 @@ import me.aap.utils.ui.view.ToolBarView;
 @Keep
 @SuppressWarnings("unused")
 public class WebBrowserFragment extends MainActivityFragment
-		implements OverlayMenu.SelectionHandler, MainActivityListener, OpenOnCarRequestHandler {
+		implements OverlayMenu.SelectionHandler, MainActivityListener, OpenOnCarRequestHandler,
+		me.aap.fermata.xf.XfNavigable {
 	private static final long FULLSCREEN_BACK_DUPLICATE_WINDOW_MS = 250L;
 
 	private boolean fullScreenOnResume;
@@ -66,6 +67,7 @@ public class WebBrowserFragment extends MainActivityFragment
 	private long urlSourceGeneration;
 	private FermataWebView urlSourceView;
 	private WebUrlSourceBinding urlBinding;
+	private boolean xfBarHidden;
 
 	@Override
 	public int getFragmentId() {
@@ -299,14 +301,58 @@ public class WebBrowserFragment extends MainActivityFragment
 
 	@NonNull
 	protected String getInitialUrl(@NonNull WebBrowserAddon addon) {
+		if (xfStartPage()) return XfWebSync.START_URL;
 		return addon.getLastUrl();
 	}
 
 	protected boolean hasHomeButton() {
-		return false;
+		return xfStartPage();
 	}
 
 	protected void goHome() {
+		if (xfStartPage()) {
+			xfShowBar();
+			loadUrl(XfWebSync.START_URL);
+		}
+	}
+
+	private boolean xfStartPage() {
+		return getClass() == WebBrowserFragment.class;
+	}
+
+	boolean xfHasTabs() {
+		return xfStartPage();
+	}
+
+	boolean xfCanHideBar() {
+		return xfStartPage() && getActivityDelegate().isCarActivity();
+	}
+
+	void xfHideBar() {
+		if (!xfCanHideBar()) return;
+		xfBarHidden = true;
+		me.aap.fermata.ui.view.TopBarController.refresh(getActivityDelegate(), this);
+	}
+
+	boolean xfShowBar() {
+		if (!xfCanHideBar()) return false;
+		FermataWebView v = getWebView();
+		FermataChromeClient chrome = (v == null) ? null : v.getWebChromeClient();
+		boolean full = (chrome != null) && chrome.isFullScreen();
+		if (!xfBarHidden && !full) return false;
+		xfBarHidden = false;
+		if (full) chrome.exitFullScreen();
+		me.aap.fermata.ui.view.TopBarController.refresh(getActivityDelegate(), this);
+		return true;
+	}
+
+	@Override
+	public boolean xfFullScreen() {
+		if (!xfCanHideBar()) return false;
+		if (xfBarHidden) return true;
+		FermataWebView v = getWebView();
+		FermataChromeClient chrome = (v == null) ? null : v.getWebChromeClient();
+		return (chrome != null) && chrome.isFullScreen();
 	}
 
 	protected void registerListeners(MainActivityDelegate a) {
@@ -338,8 +384,10 @@ public class WebBrowserFragment extends MainActivityFragment
 	}
 
 	public void loadUrl(String url) {
+		url = url.trim();
 		if (Uri.parse(url).getScheme() == null) {
-			url = getSearchUrl() + url;
+			if (url.matches("[\\w-]+(\\.[\\w-]+)+(:\\d+)?([/?#].*)?")) url = "https://" + url;
+			else url = getSearchUrl() + url;
 		}
 
 		FermataWebView v = getWebView();
@@ -504,15 +552,54 @@ public class WebBrowserFragment extends MainActivityFragment
 		return false;
 	}
 
+	public void browserMenu(OverlayMenu.Builder b) {
+		contributeToNavBarMenu(b);
+		Context ctx = dynCtx(requireContext());
+		Resources res = ctx.getResources();
+		Resources.Theme theme = ctx.getTheme();
+		b.addItem(me.aap.fermata.R.id.settings_fragment,
+				ResourcesCompat.getDrawable(res, me.aap.fermata.R.drawable.settings, theme),
+				res.getString(me.aap.fermata.R.string.settings)).setHandler(item -> {
+			MainActivityDelegate.getActivityDelegate(ctx).onSuccess(a ->
+					a.showFragment(me.aap.fermata.R.id.settings_fragment));
+			return true;
+		});
+	}
+
 	public void bookmarksMenu(OverlayMenu.Builder b) {
 		WebBrowserAddon a = getAddon();
 		if (a == null) return;
+
+		Map<String, String> all = a.getBookmarks();
+		FermataWebView v = getWebView();
+		String url = (v == null) ? null : v.getUrl();
+
+		if ((url != null) && XfWebTabs.isWeb(url)) {
+			if (all.containsKey(url)) {
+				b.addItem(me.aap.fermata.R.id.bookmark_remove, me.aap.fermata.R.string.xf_bookmark_remove)
+						.setHandler(item -> {
+							a.removeBookmark(url);
+							item.getMenu().show(this::bookmarksMenu);
+							return true;
+						});
+			} else {
+				String title = v.getTitle();
+				String name = ((title == null) || title.trim().isEmpty()) ? url : title.trim();
+				String shortName = (name.length() > 60) ? name.substring(0, 60) + "…" : name;
+				b.addItem(me.aap.fermata.R.id.xf_bookmark_add, me.aap.fermata.R.string.xf_bookmark_add)
+						.setHandler(item -> {
+							a.addBookmark(shortName, url);
+							item.getMenu().show(this::bookmarksMenu);
+							return true;
+						});
+			}
+		}
 
 		b.addItem(me.aap.fermata.R.id.bookmark_create, me.aap.fermata.R.string.create_bookmark)
 				.setSubmenu(this::createBookmark);
 		int i = 0;
 
-		for (Map.Entry<String, String> e : a.getBookmarks().entrySet()) {
+		for (Map.Entry<String, String> e : all.entrySet()) {
 			b.addItem(UiUtils.getArrayItemId(i++), e.getValue()).setData(e.getKey())
 					.setHandler(this::bookmarkSelected);
 		}

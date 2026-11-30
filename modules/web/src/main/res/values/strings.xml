@@ -37,4 +37,38 @@
     <string name="stremio_open_on_car_failed" translatable="false">Could not open this Stremio stream on the car screen.</string>
     <string name="addon_tiktok" translatable="false">TikTok</string>
     <string name="tiktok_for_you" translatable="false">For You</string>
+    <string name="xf_browser_hint">Search or type a web address</string>
+    <string name="xf_open_tabs">Open pages</string>
+    <string name="xf_av_sync">Automatic A/V sync on Android Auto</string>
+    <string name="xf_av_sync_sub">Delays video frames to match Bluetooth / car speaker audio latency.</string>
+    <string name="xf_max_quality">Highest quality limit</string>
+    <string name="xf_max_quality_sub">%1$s. Caps resolution when auto-highest quality is enabled to save battery and data.</string>
+    <string name="xf_max_quality_720" translatable="false">720p</string>
+    <string name="xf_max_quality_1080" translatable="false">1080p</string>
+    <string name="xf_max_quality_none">No limit</string>
+    <string name="xf_sync_badge">Show A/V sync badge (⏱)</string>
+    <string name="xf_sync_badge_sub">Shows the small ⏱ control in the video corner on the car screen. Auto sync keeps working when hidden.</string>
+    <string name="xf_badge_pos_yt">⏱ position on YouTube</string>
+    <string name="xf_badge_pos_web">⏱ position in Web</string>
+    <string name="xf_badge_pos_sub">%1$s. You can also drag ⏱ with your finger on the video.</string>
+    <string name="xf_badge_pos_tl">Top left</string>
+    <string name="xf_badge_pos_tr">Top right</string>
+    <string name="xf_badge_pos_bl">Bottom left</string>
+    <string name="xf_badge_pos_br">Bottom right</string>
+    <string name="xf_badge_pos_drag">Where I dragged it</string>
+    <string name="xf_link_probe">Sync signal</string>
+    <string name="xf_link_probe_sub">%1$s. Plays a short tone during 🎤 measurement to detect car speaker delay even on DRM/protected sites.</string>
+    <string name="xf_link_probe_off">Off</string>
+    <string name="xf_link_probe_hi">Inaudible tone (18–19.5 kHz)</string>
+    <string name="xf_link_probe_lo">Audible chirps (2–4 kHz)</string>
+    <string name="xf_subtitles">Subtitles</string>
+    <string name="xf_subtitles_off">Off</string>
+    <string name="xf_subtitles_none">No subtitles for this video</string>
+    <string name="xf_subtitles_translate">Auto-translate: %1$s</string>
+    <string name="xf_audio_track">Audio track</string>
+    <string name="xf_loop">Loop video</string>
+    <string name="xf_stable_volume">Stable volume</string>
+    <string name="xf_sync_test">Sync test (flash + beep)</string>
+    <string name="xf_cam_sync">Sync sound and picture (camera)</string>
+    <string name="xf_cam_sync_sub">One-time ~1 min calibration with car connected and parked: measures car screen flash vs speaker beep via phone camera.</string>
 </resources>

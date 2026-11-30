@@ -80,6 +80,20 @@ public class YoutubeAddon extends WebBrowserAddon
 			Pref.b("YT_AUTO_HIGHEST_QUALITY", false);
 	private static final Pref<BooleanSupplier> YT_AUTO_FULLSCREEN =
 			YoutubePlayerPreferences.AUTO_FULLSCREEN;
+	private static final Pref<BooleanSupplier> XF_YT_AV_SYNC = Pref.b("XF_YT_AV_SYNC", true);
+	private static final Pref<IntSupplier> XF_MAX_QUALITY = Pref.i("XF_YT_MAX_QUALITY", 1);
+	private static final String[] XF_MAX_QUALITY_LEVELS = {"hd720", "hd1080", "highres"};
+	private static final Pref<BooleanSupplier> XF_SYNC_BADGE = Pref.b("XF_SYNC_BADGE", true);
+	private static final String[] XF_BADGE_CORNERS = {"0,0", "1,0", "0,1", "1,1"};
+	private static final int XF_BADGE_DRAGGED = 4;
+	private static final Pref<IntSupplier> XF_BADGE_POS_YT = Pref.i("XF_BADGE_POS_YT", 0);
+	private static final Pref<IntSupplier> XF_BADGE_POS_WEB = Pref.i("XF_BADGE_POS_WEB", 0);
+	private static final Pref<Supplier<String>> XF_BADGE_XY_YT = Pref.s("XF_BADGE_XY_YT", "0,0");
+	private static final Pref<Supplier<String>> XF_BADGE_XY_WEB = Pref.s("XF_BADGE_XY_WEB", "0,0");
+	private static final Pref<IntSupplier> XF_LINK_PROBE = Pref.i("XF_LINK_PROBE", 1);
+	private static final Pref<Supplier<String>> XF_CAM_CORR = Pref.s("XF_CAM_CORR", "");
+	private static final Pref<Supplier<String>> XF_CAL_DONE = Pref.s("XF_CAL_DONE", "");
+	private boolean xfCalShowing;
 	private static final Pref<Supplier<String>> YT_ITEM_HISTORY = Pref.s("YT_ITEM_HISTORY", "");
 	private static final Pref<Supplier<String>> YT_PINNED_ITEMS = Pref.s("YT_PINNED_ITEMS", "");
 	private static final YoutubeRetentionPolicy ITEM_RETENTION =
@@ -199,12 +213,57 @@ public class YoutubeAddon extends WebBrowserAddon
 			o.title = R.string.auto_highest_video_quality;
 			o.visibility = visibility;
 		});
+		set.addListPref(o -> {
+			o.store = getPreferenceStore();
+			o.pref = XF_MAX_QUALITY;
+			o.title = R.string.xf_max_quality;
+			o.subtitle = R.string.xf_max_quality_sub;
+			o.formatSubtitle = true;
+			o.values = new int[]{R.string.xf_max_quality_720, R.string.xf_max_quality_1080,
+					R.string.xf_max_quality_none};
+			o.visibility = visibility;
+		});
 		YoutubePlayerPreferences.contributeAutoFullscreenSetting(getPreferenceStore(), set, visibility);
 		if (AUTO) {
 			set.addBooleanPref(o -> {
 				o.store = getPreferenceStore();
 				o.pref = YT_SKIP_ADD;
 				o.title = R.string.try_to_skip_ad;
+				o.visibility = visibility;
+			});
+			set.addBooleanPref(o -> {
+				o.store = getPreferenceStore();
+				o.pref = XF_YT_AV_SYNC;
+				o.title = R.string.xf_av_sync;
+				o.subtitle = R.string.xf_av_sync_sub;
+				o.visibility = visibility;
+			});
+			MainActivityDelegate cur = MainActivityDelegate.getActivityDelegate(ctx).peek();
+			if ((cur != null) && !cur.isCarActivity()) {
+				set.addButton(o -> {
+					o.title = R.string.xf_cam_sync;
+					o.subtitle = R.string.xf_cam_sync_sub;
+					o.visibility = visibility;
+					o.onClick = () -> XfCamSync.show(cur, this, false);
+				});
+			}
+			set.addBooleanPref(o -> {
+				o.store = getPreferenceStore();
+				o.pref = XF_SYNC_BADGE;
+				o.title = R.string.xf_sync_badge;
+				o.subtitle = R.string.xf_sync_badge_sub;
+				o.visibility = visibility;
+			});
+			xfAddBadgePosPref(set, XF_BADGE_POS_YT, R.string.xf_badge_pos_yt, visibility);
+			xfAddBadgePosPref(set, XF_BADGE_POS_WEB, R.string.xf_badge_pos_web, visibility);
+			set.addListPref(o -> {
+				o.store = getPreferenceStore();
+				o.pref = XF_LINK_PROBE;
+				o.title = R.string.xf_link_probe;
+				o.subtitle = R.string.xf_link_probe_sub;
+				o.formatSubtitle = true;
+				o.values = new int[]{R.string.xf_link_probe_off, R.string.xf_link_probe_hi,
+						R.string.xf_link_probe_lo};
 				o.visibility = visibility;
 			});
 		}
@@ -361,6 +420,134 @@ public class YoutubeAddon extends WebBrowserAddon
 
 	boolean autoHighestQuality() {
 		return getPreferenceStore().getBooleanPref(YT_AUTO_HIGHEST_QUALITY);
+	}
+
+	private void xfAddBadgePosPref(PreferenceSet set, Pref<IntSupplier> pref, int title,
+			ChangeableCondition visibility) {
+		set.addListPref(o -> {
+			o.store = getPreferenceStore();
+			o.pref = pref;
+			o.title = title;
+			o.subtitle = R.string.xf_badge_pos_sub;
+			o.formatSubtitle = true;
+			o.values = new int[]{R.string.xf_badge_pos_tl, R.string.xf_badge_pos_tr,
+					R.string.xf_badge_pos_bl, R.string.xf_badge_pos_br, R.string.xf_badge_pos_drag};
+			o.visibility = visibility;
+		});
+	}
+
+	@Override
+	public boolean xfAvSyncEnabled() {
+		return getPreferenceStore().getBooleanPref(XF_YT_AV_SYNC);
+	}
+
+	boolean xfAvSyncChanged(List<Pref<?>> prefs) {
+		return prefs.contains(XF_YT_AV_SYNC);
+	}
+
+	String xfMaxQuality() {
+		int i = getPreferenceStore().getIntPref(XF_MAX_QUALITY);
+		return XF_MAX_QUALITY_LEVELS[((i < 0) || (i >= XF_MAX_QUALITY_LEVELS.length)) ? 1 : i];
+	}
+
+	boolean xfMaxQualityChanged(List<Pref<?>> prefs) {
+		return prefs.contains(XF_MAX_QUALITY);
+	}
+
+	public boolean xfSyncBadge() {
+		return getPreferenceStore().getBooleanPref(XF_SYNC_BADGE);
+	}
+
+	boolean xfSyncBadgeChanged(List<Pref<?>> prefs) {
+		return prefs.contains(XF_SYNC_BADGE);
+	}
+
+	int xfLinkProbe() {
+		int m = getPreferenceStore().getIntPref(XF_LINK_PROBE);
+		return ((m >= XfLinkProbe.OFF) && (m <= XfLinkProbe.AUDIBLE)) ? m : XfLinkProbe.OFF;
+	}
+
+	public String xfBadgePos(boolean web) {
+		int i = getPreferenceStore().getIntPref(web ? XF_BADGE_POS_WEB : XF_BADGE_POS_YT);
+		if ((i >= 0) && (i < XF_BADGE_CORNERS.length)) return XF_BADGE_CORNERS[i];
+		String xy = xfCleanPos(getPreferenceStore().getStringPref(web ? XF_BADGE_XY_WEB : XF_BADGE_XY_YT));
+		return (xy == null) ? XF_BADGE_CORNERS[0] : xy;
+	}
+
+	public void xfSetBadgePos(boolean web, String data) {
+		String xy = xfCleanPos(data);
+		if (xy == null) return;
+		try (PreferenceStore.Edit e = getPreferenceStore().editPreferenceStore()) {
+			e.setStringPref(web ? XF_BADGE_XY_WEB : XF_BADGE_XY_YT, xy);
+			e.setIntPref(web ? XF_BADGE_POS_WEB : XF_BADGE_POS_YT, XF_BADGE_DRAGGED);
+		}
+	}
+
+	boolean xfBadgePosChanged(List<Pref<?>> prefs) {
+		return prefs.contains(XF_BADGE_POS_YT) || prefs.contains(XF_BADGE_XY_YT);
+	}
+
+	static String xfCleanPos(String s) {
+		if (s == null) return null;
+		String[] p = s.split(",");
+		if (p.length != 2) return null;
+		try {
+			float x = Float.parseFloat(p[0].trim()), y = Float.parseFloat(p[1].trim());
+			if (!(x >= 0f && x <= 1f && y >= 0f && y <= 1f)) return null;
+			return String.format(java.util.Locale.ROOT, "%.3f,%.3f", x, y);
+		} catch (NumberFormatException ex) {
+			return null;
+		}
+	}
+
+	boolean xfCamCorrChanged(List<Pref<?>> prefs) {
+		return prefs.contains(XF_CAM_CORR);
+	}
+
+	synchronized int xfTakeCamCorr() {
+		String v = getPreferenceStore().getStringPref(XF_CAM_CORR);
+		if ((v == null) || v.isEmpty()) return 0;
+		try (PreferenceStore.Edit e = getPreferenceStore().editPreferenceStore()) {
+			e.setStringPref(XF_CAM_CORR, "");
+		}
+		try {
+			int at = v.indexOf('@');
+			return Integer.parseInt((at < 0) ? v : v.substring(0, at));
+		} catch (NumberFormatException ex) {
+			return 0;
+		}
+	}
+
+	void xfPutCamCorr(int ms) {
+		try (PreferenceStore.Edit e = getPreferenceStore().editPreferenceStore()) {
+			e.setStringPref(XF_CAM_CORR, ms + "@" + System.currentTimeMillis());
+		}
+	}
+
+	void xfCalOpened() {
+		xfCalShowing = true;
+	}
+
+	void xfCalClosed(boolean later) {
+		xfCalShowing = false;
+	}
+
+	boolean xfCalDone(String conn) {
+		String v = getPreferenceStore().getStringPref(XF_CAL_DONE);
+		if ((v == null) || v.isEmpty()) return false;
+		for (String s : v.split(",")) {
+			if (s.equals(conn) || s.equals("never")) return true;
+		}
+		return false;
+	}
+
+	void xfCalMark(String what) {
+		if (xfCalDone(what) && !"never".equals(what)) return;
+		String v = getPreferenceStore().getStringPref(XF_CAL_DONE);
+		v = ((v == null) || v.isEmpty()) ? what : v + "," + what;
+		try (PreferenceStore.Edit e = getPreferenceStore().editPreferenceStore()) {
+			e.setStringPref(XF_CAL_DONE, v);
+		}
 	}
 
 	boolean getAutoFullscreen() {

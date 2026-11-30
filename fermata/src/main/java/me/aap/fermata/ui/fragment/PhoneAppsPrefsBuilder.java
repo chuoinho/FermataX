@@ -105,6 +105,17 @@ final class PhoneAppsPrefsBuilder implements Consumer<PreferenceView.Opts> {
 			});
 		}
 
+		if (me.aap.fermata.xf.XfInstallFix.needed(activity.getContext()) &&
+				me.aap.fermata.xf.XfInstallFix.available(activity.getContext())) {
+			target.addButton(o -> {
+				o.title = R.string.xf_fix_title;
+				o.subtitle = R.string.xf_fix_sub;
+				o.onClick = () -> {
+					if (isActive()) me.aap.fermata.xf.XfInstallFix.open(activity.getContext());
+				};
+			});
+		}
+
 		target.addButton(o -> {
 			o.title = R.string.car_apps_settings_how_to;
 			o.subtitle = R.string.car_apps_settings_how_to_sub;

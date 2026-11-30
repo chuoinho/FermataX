@@ -4,6 +4,7 @@ import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
@@ -25,6 +26,7 @@ import me.aap.fermata.auto.AutomotiveNavigationController;
 import me.aap.fermata.auto.OpenOnCarKind;
 import me.aap.fermata.auto.OpenOnCarMode;
 import me.aap.fermata.auto.OpenOnCarRequest;
+import me.aap.fermata.media.lib.IntentPlayable;
 import me.aap.fermata.ui.activity.MainActivityDelegate;
 import me.aap.fermata.ui.glass.theme.GlassDrawables;
 import me.aap.utils.ui.UiUtils;
@@ -240,6 +242,13 @@ public final class StremioWebFragment extends WebBrowserFragment {
 		if (openOnCarSource != web) return;
 		long generation = ++openOnCarSourceGeneration;
 		web.setOpenOnCarCapture(true, route -> onPlayerRouteSelected(web, generation, route));
+	}
+
+	/** Plays a Stremio external-player stream in the FermataX player (#37: WebView lacks AC3/EAC3). */
+	void playExternalStream(String streamUrl) {
+		if (getContext() == null) return;
+		MainActivityDelegate.getActivityDelegate(getContext()).onSuccess(a ->
+				a.getBody().playItem(new IntentPlayable(a, Uri.parse(streamUrl))));
 	}
 
 	/** Intercepts a full document navigation before the phone WebView loads the Player route. */

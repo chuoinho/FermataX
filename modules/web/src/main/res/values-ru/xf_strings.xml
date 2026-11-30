@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xf_browser_hint">Поиск или веб-адрес</string>
+    <string name="xf_open_tabs">Открытые страницы</string>
+    <string name="xf_av_sync">Автосинхронизация звука и видео в Android Auto</string>
+    <string name="xf_av_sync_sub">Задерживает видеокадры для компенсации задержки звука Bluetooth в автомобиле.</string>
+    <string name="xf_max_quality">Ограничение максимального качества</string>
+    <string name="xf_max_quality_sub">%1$s. Ограничивает автовыбор максимального разрешения для экономии заряда и трафика.</string>
+    <string name="xf_max_quality_none">Без ограничений</string>
+    <string name="xf_sync_badge">Показывать значок синхронизации A/V (⏱)</string>
+    <string name="xf_sync_badge_sub">Отображает кнопку ⏱ в углу видео на экране автомобиля.</string>
+    <string name="xf_badge_pos_yt">Позиция ⏱ в YouTube</string>
+    <string name="xf_badge_pos_web">Позиция ⏱ в браузере</string>
+    <string name="xf_badge_pos_sub">%1$s. Значок ⏱ можно также перетащить пальцем по видео.</string>
+    <string name="xf_badge_pos_tl">Сверху слева</string>
+    <string name="xf_badge_pos_tr">Сверху справа</string>
+    <string name="xf_badge_pos_bl">Снизу слева</string>
+    <string name="xf_badge_pos_br">Снизу справа</string>
+    <string name="xf_badge_pos_drag">Куда перетащили</string>
+    <string name="xf_link_probe">Сигнал синхронизации</string>
+    <string name="xf_link_probe_sub">%1$s. Воспроизводит короткий сигнал при замере 🎤 для работы автосинхронизации даже на DRM-сайтах.</string>
+    <string name="xf_link_probe_off">Выкл.</string>
+    <string name="xf_link_probe_hi">Неслышимый тон (18–19,5 кГц)</string>
+    <string name="xf_link_probe_lo">Слышимый сигнал (2–4 кГц)</string>
+    <string name="xf_subtitles">Субтитры</string>
+    <string name="xf_subtitles_off">Выкл.</string>
+    <string name="xf_subtitles_none">Для этого видео нет субтитров</string>
+    <string name="xf_subtitles_translate">Автоперевод: %1$s</string>
+    <string name="xf_audio_track">Звуковая дорожка</string>
+    <string name="xf_loop">Повтор видео</string>
+    <string name="xf_stable_volume">Стабильная громкость</string>
+    <string name="xf_sync_test">Тест синхронизации (вспышка + сигнал)</string>
+    <string name="xf_cam_sync">Калибровка звука и видео (камера)</string>
+    <string name="xf_cam_sync_sub">Разовая калибровка (~1 мин) на припаркованном авто с помощью камеры телефона.</string>
+</resources>

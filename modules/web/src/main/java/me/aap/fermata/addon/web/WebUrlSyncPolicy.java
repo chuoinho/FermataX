@@ -18,8 +18,10 @@ public final class WebUrlSyncPolicy {
 		try {
 			URI uri = new URI(value);
 			String scheme = uri.getScheme();
+			String host = uri.getHost();
 			return ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) &&
-					(uri.getHost() != null) && !uri.getHost().isEmpty() &&
+					(host != null) && !host.isEmpty() &&
+					!"xf.invalid".equalsIgnoreCase(host) &&
 					(uri.getRawUserInfo() == null);
 		} catch (URISyntaxException invalid) {
 			return false;

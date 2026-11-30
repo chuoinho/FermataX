@@ -130,4 +130,11 @@ public class WebBrowserFragmentBindingTest {
 				me.aap.fermata.R.id.web_browser_fragment, RuntimeHostMode.PHONE,
 				true, true, true, replacement, replacement, 5, 5));
 	}
+
+	@Test public void webBrowserAddonExposesDesktopVersionPref() {
+		WebBrowserAddon addon = new WebBrowserAddon();
+		assertNotNull(addon.getDesktopVersionPref());
+		assertEquals("DESKTOP_VERSION", addon.getDesktopVersionPref().getName());
+		assertFalse(addon.getDesktopVersionPref().getDefaultValue().getAsBoolean());
+	}
 }

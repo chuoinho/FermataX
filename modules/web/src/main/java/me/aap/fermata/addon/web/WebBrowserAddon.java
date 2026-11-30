@@ -67,6 +67,7 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 					"AppleWebKit/{WEBKIT_VERSION} (KHTML, like Gecko) " +
 					"Chrome/{CHROME_VERSION} Safari/{WEBKIT_VERSION}");
 	private static final Pref<BooleanSupplier> DESKTOP_VERSION = Pref.b("DESKTOP_VERSION", false);
+	private static final Pref<BooleanSupplier> XF_AV_SYNC = Pref.b("XF_AV_SYNC", true);
 	private static final Pref<BooleanSupplier> WEB_OPEN_ON_START = Pref.b("WEB_OPEN_ON_START", false);
 	private static final Pref<Supplier<String[]>> BOOKMARKS = Pref.sa("BOOKMARKS");
 	private final SharedPreferences prefs;
@@ -249,6 +250,21 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		});
 
 		if (getClass() == WebBrowserAddon.class) {
+			set.addBooleanPref(o -> {
+				o.store = getPreferenceStore();
+				o.pref = getDesktopVersionPref();
+				o.title = R.string.desktop_version;
+				o.visibility = visibility;
+			});
+			if (me.aap.fermata.BuildConfig.AUTO) {
+				set.addBooleanPref(o -> {
+					o.store = getPreferenceStore();
+					o.pref = XF_AV_SYNC;
+					o.title = R.string.xf_av_sync;
+					o.subtitle = R.string.xf_av_sync_sub;
+					o.visibility = visibility;
+				});
+			}
 			set.addStringPref(o -> {
 				o.store = getPreferenceStore();
 				o.pref = getUserAgentPref();
@@ -357,6 +373,10 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 		getPreferenceStore().applyBooleanPref(DESKTOP_VERSION, v);
 	}
 
+	public boolean xfAvSyncEnabled() {
+		return getPreferenceStore().getBooleanPref(XF_AV_SYNC);
+	}
+
 	Map<String, String> getBookmarks() {
 		String[] p = getPreferenceStore().getStringArrayPref(getBookmarksPref());
 		if (p.length == 0) return Collections.emptyMap();
@@ -405,6 +425,7 @@ public class WebBrowserAddon implements FermataFragmentAddon, SharedPreferenceSt
 	}
 
 	protected void setLastUrl(String url) {
+		if ((url != null) && url.startsWith("https://xf.invalid/")) return;
 		getPreferenceStore().applyStringPref(lastUrl, url);
 	}
 }

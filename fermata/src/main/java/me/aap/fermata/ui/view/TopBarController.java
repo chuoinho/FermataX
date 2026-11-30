@@ -34,7 +34,7 @@ public final class TopBarController {
 
 	public static void refresh(MainActivityDelegate activity,
 			@Nullable ActivityFragment fragment) {
-		if (fragment == null) return;
+		if ((fragment == null) || (fragment.getContext() == null)) return;
 		ToolBarView toolBar = activity.getToolBar();
 		if (toolBar == null) return;
 		if (!applyVisibility(toolBar, fragment)) return;
@@ -60,7 +60,9 @@ public final class TopBarController {
 	/** Applies the fragment-wide chrome rule after a mediator restores its own visibility. */
 	public static boolean applyVisibility(ToolBarView toolBar, ActivityFragment fragment) {
 		MainActivityDelegate activity = MainActivityDelegate.get(toolBar.getContext());
-		int visibility = TopBarPolicy.resolveTopBarVisibility(
+		boolean carHidden = activity.isCarActivity() &&
+				(fragment instanceof me.aap.fermata.xf.XfNavigable n) && n.xfFullScreen();
+		int visibility = carHidden ? View.GONE : TopBarPolicy.resolveTopBarVisibility(
 				fragment.getFragmentId(), activity.isBarsHidden());
 		if (toolBar.getVisibility() != visibility) toolBar.setVisibility(visibility);
 		return visibility == View.VISIBLE;

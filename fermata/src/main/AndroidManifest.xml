@@ -26,6 +26,11 @@
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Optional: used only by the phone-side camera A/V sync calibration wizard when invoked. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
     <!-- A legacy Android Auto SDK has targetSdk < 4, which makes the manifest merger imply
          these unrelated permissions unless they are explicitly removed. -->
     <uses-permission

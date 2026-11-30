@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xf_browser_hint">Pesquisar ou digitar endereço web</string>
+    <string name="xf_open_tabs">Páginas abertas</string>
+    <string name="xf_av_sync">Sincronização A/V automática no Android Auto</string>
+    <string name="xf_av_sync_sub">Atrasa os fotogramas do vídeo para compensar o atraso do áudio Bluetooth do carro.</string>
+    <string name="xf_max_quality">Limite máximo de qualidade</string>
+    <string name="xf_max_quality_sub">%1$s. Limita a resolução máxima automática para poupar bateria e dados.</string>
+    <string name="xf_max_quality_none">Sem limite</string>
+    <string name="xf_sync_badge">Mostrar botão de sincronização A/V (⏱)</string>
+    <string name="xf_sync_badge_sub">Mostra o controlo ⏱ no canto do vídeo no ecrã do carro.</string>
+    <string name="xf_badge_pos_yt">Posição de ⏱ no YouTube</string>
+    <string name="xf_badge_pos_web">Posição de ⏱ no navegador Web</string>
+    <string name="xf_badge_pos_sub">%1$s. Também pode arrastar ⏱ com o dedo sobre o vídeo.</string>
+    <string name="xf_badge_pos_tl">Superior esquerdo</string>
+    <string name="xf_badge_pos_tr">Superior direito</string>
+    <string name="xf_badge_pos_bl">Inferior esquerdo</string>
+    <string name="xf_badge_pos_br">Inferior direito</string>
+    <string name="xf_badge_pos_drag">Onde arrastei</string>
+    <string name="xf_link_probe">Sinal de sincronização</string>
+    <string name="xf_link_probe_sub">%1$s. Reproduz um tom curto durante a medição 🎤 para detetar o atraso mesmo em sites com DRM.</string>
+    <string name="xf_link_probe_off">Desligado</string>
+    <string name="xf_link_probe_hi">Tom inaudível (18–19,5 kHz)</string>
+    <string name="xf_link_probe_lo">Tons audíveis (2–4 kHz)</string>
+    <string name="xf_subtitles">Legendas</string>
+    <string name="xf_subtitles_off">Desligadas</string>
+    <string name="xf_subtitles_none">Sem legendas para este vídeo</string>
+    <string name="xf_subtitles_translate">Tradução automática: %1$s</string>
+    <string name="xf_audio_track">Faixa de áudio</string>
+    <string name="xf_loop">Repetir vídeo</string>
+    <string name="xf_stable_volume">Volume estável</string>
+    <string name="xf_sync_test">Teste de sincronização (flash + sinal)</string>
+    <string name="xf_cam_sync">Sincronizar som e imagem (câmara)</string>
+    <string name="xf_cam_sync_sub">Calibração única (~1 min) com o carro estacionado usando a câmara do telemóvel.</string>
+</resources>

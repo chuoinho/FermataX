@@ -134,6 +134,15 @@ public class YoutubeJsInterface extends FermataJsInterface {
 			case JS_AD_SIGNAL:
 				engine.adSignal(data);
 				break;
+			case JS_XF_MIC:
+				XfMicRecorder.record(getWebView(), data);
+				break;
+			case JS_XF_LOG:
+				if ((data != null) && (data.length() <= 400)) Log.i("xfSync yt: ", data);
+				break;
+			case JS_XF_STATE:
+				me.aap.fermata.addon.web.XfWebSync.saveState(data, ((YoutubeWebView) getWebView()).xfSync.connection());
+				break;
 			case JS_VIDEO_QUALITIES:
 				Log.d("Video qualities: ", data);
 				setResult(data);

@@ -148,6 +148,8 @@ public class YoutubeWebView extends FermataWebView {
 		return mediaEngine;
 	}
 
+	final XfYoutubeSync xfSync = new XfYoutubeSync(this);
+
 	@Override
 	public YoutubeAddon getAddon() {
 		return (YoutubeAddon) super.getAddon();
@@ -161,6 +163,7 @@ public class YoutubeWebView extends FermataWebView {
 			if (getAddon().autoHighestQuality()) setHighestVideoQuality();
 			else clearHighestVideoQuality();
 		}
+		xfSync.onPreferenceChanged(prefs);
 		if (getAddon().autoFullscreenChanged(prefs) && (mediaEngine != null))
 			mediaEngine.onAutomaticEntryPreferenceChanged();
 
@@ -501,6 +504,7 @@ public class YoutubeWebView extends FermataWebView {
 		attachListeners((mediaEngine == null) ? 0L : mediaEngine.playbackGenerationSeed(), generation);
 		if (mediaEngine != null) mediaEngine.onPageLoaded(uri);
 		configureAdSkip();
+		xfSync.inject();
 		addFocusHighlight();
 		flushCookiesSoon();
 		notifyToolbarPageChanged();
@@ -972,7 +976,20 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	@Override
+	protected void onAttachedToWindow() {
+		super.onAttachedToWindow();
+		xfSync.onAttached();
+	}
+
+	@Override
+	protected void onDetachedFromWindow() {
+		super.onDetachedFromWindow();
+		xfSync.onDetached();
+	}
+
+	@Override
 	public void destroy() {
+		if (!xfSync.markDestroyed()) return;
 		YoutubeWebAudioBridge.close(this);
 		setFullscreenTapEnabled(false);
 		if (mediaEngine != null) {
@@ -1133,8 +1150,13 @@ public class YoutubeWebView extends FermataWebView {
 		return getMilliseconds("currentTime");
 	}
 
+	Promise<String> newQualityListPromise() {
+		return js.getResultPromise();
+	}
+
 	FutureSupplier<String> getVideoQualities() {
 		Promise<String> p = js.getResultPromise();
+		evaluateJavascript("window.__xfList=0", null);
 		evaluateJavascript(YoutubeScripts.videoQualities(JS_EVENT, JS_VIDEO_QUALITIES,
 				getContext().getString(me.aap.fermata.R.string.auto)), null);
 		return p;
@@ -1145,7 +1167,8 @@ public class YoutubeWebView extends FermataWebView {
 	}
 
 	void setHighestVideoQuality() {
-		evaluateJavascript(YoutubeScripts.SET_HIGHEST_VIDEO_QUALITY, null);
+		evaluateJavascript("window.__xfMaxQ='" + getAddon().xfMaxQuality() + "';" +
+				YoutubeScripts.SET_HIGHEST_VIDEO_QUALITY, null);
 	}
 
 	void clearHighestVideoQuality() {

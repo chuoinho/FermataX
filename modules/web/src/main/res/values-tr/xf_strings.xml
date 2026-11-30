@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xf_browser_hint">Arama yapın veya web adresi yazın</string>
+    <string name="xf_open_tabs">Açık sayfalar</string>
+    <string name="xf_av_sync">Android Auto\'da otomatik ses/görüntü senkronizasyonu</string>
+    <string name="xf_av_sync_sub">Bluetooth / araç hoparlörü gecikmesine uyum sağlamak için video karelerini geciktirir.</string>
+    <string name="xf_max_quality">En yüksek kalite sınırı</string>
+    <string name="xf_max_quality_sub">%1$s. Pil ve veri tasarrufu için otomatik en yüksek çözünürlüğü sınırlar.</string>
+    <string name="xf_max_quality_none">Sınır yok</string>
+    <string name="xf_sync_badge">A/V senkronizasyon rozetini (⏱) göster</string>
+    <string name="xf_sync_badge_sub">Araç ekranında video köşesinde küçük ⏱ düğmesini gösterir.</string>
+    <string name="xf_badge_pos_yt">YouTube\'da ⏱ konumu</string>
+    <string name="xf_badge_pos_web">Web tarayıcısında ⏱ konumu</string>
+    <string name="xf_badge_pos_sub">%1$s. ⏱ simgesini parmağınızla video üzerinde sürükleyebilirsiniz.</string>
+    <string name="xf_badge_pos_tl">Sol üst</string>
+    <string name="xf_badge_pos_tr">Sağ üst</string>
+    <string name="xf_badge_pos_bl">Sol alt</string>
+    <string name="xf_badge_pos_br">Sağ alt</string>
+    <string name="xf_badge_pos_drag">Sürüklediğim yer</string>
+    <string name="xf_link_probe">Senkronizasyon sinyali</string>
+    <string name="xf_link_probe_sub">%1$s. DRM korumalı sitelerde bile hoparlör gecikmesini ölçmek için 🎤 ölçümü sırasında kısa bir ton çalar.</string>
+    <string name="xf_link_probe_off">Kapalı</string>
+    <string name="xf_link_probe_hi">Duyulmayan ton (18–19,5 kHz)</string>
+    <string name="xf_link_probe_lo">Duyulabilir sinyal (2–4 kHz)</string>
+    <string name="xf_subtitles">Altyazılar</string>
+    <string name="xf_subtitles_off">Kapalı</string>
+    <string name="xf_subtitles_none">Bu video için altyazı yok</string>
+    <string name="xf_subtitles_translate">Otomatik çeviri: %1$s</string>
+    <string name="xf_audio_track">Ses parçası</string>
+    <string name="xf_loop">Videoyu döngüye al</string>
+    <string name="xf_stable_volume">Dengeli ses düzeyi</string>
+    <string name="xf_sync_test">Senkronizasyon testi (flaş + bip)</string>
+    <string name="xf_cam_sync">Ses ve görüntüyü eşitle (kamera)</string>
+    <string name="xf_cam_sync_sub">Araç park halindeyken telefon kamerasıyla tek seferlik (~1 dk) kalibrasyon.</string>
+</resources>

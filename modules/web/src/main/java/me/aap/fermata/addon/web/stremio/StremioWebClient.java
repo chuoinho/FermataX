@@ -23,6 +23,12 @@ final class StremioWebClient extends FermataWebClient {
 				stremio.interceptPlayerRoute(request.getUrl().toString())) return true;
 		if (request.isForMainFrame() &&
 				StremioWebNavigationPolicy.blocksExternalScheme(request.getUrl().getScheme())) {
+			// Stremio's "Play in External Player" link: play the stream natively, never the Intent.
+			if ((view instanceof StremioWebView stremio) &&
+					StremioWebAudioBridge.isHostedDocument(view.getUrl())) {
+				String stream = StremioExternalPlayerLink.streamUrl(request.getUrl().toString());
+				if (stream != null) stremio.playExternalStream(stream);
+			}
 			return true;
 		}
 		return super.shouldOverrideUrlLoading(view, request);

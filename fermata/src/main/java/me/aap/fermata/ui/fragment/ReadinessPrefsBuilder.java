@@ -134,7 +134,17 @@ final class ReadinessPrefsBuilder {
 				case OVERALL -> addStatusLine(target, (item.summary() == Summary.OK) ?
 						R.string.readiness_all_ready : R.string.readiness_some_issues, item.summary());
 				case HEADER -> addSectionHeader(target, groupTitle(item.group()));
-				case CONNECTION -> addConnectionRow(target, item.row(), current.input());
+				case CONNECTION -> {
+					addConnectionRow(target, item.row(), current.input());
+					if (me.aap.fermata.xf.XfInstallFix.needed(context) &&
+							me.aap.fermata.xf.XfInstallFix.available(context)) {
+						target.addButton(o -> {
+							o.ctitle = statusTitle(activity.getString(R.string.xf_fix_title), RED);
+							o.subtitle = R.string.xf_fix_sub;
+							o.onClick = () -> me.aap.fermata.xf.XfInstallFix.open(activity.getContext());
+						});
+					}
+				}
 				case SUMMARY -> addStatusLine(target, switch (item.summary()) {
 					case OK -> R.string.readiness_group_ok;
 					case OPTIONAL_OFF -> R.string.readiness_group_optional_off;

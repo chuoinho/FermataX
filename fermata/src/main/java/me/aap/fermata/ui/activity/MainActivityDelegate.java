@@ -285,6 +285,9 @@ public class MainActivityDelegate extends ActivityDelegate
 		init();
 
 		AddonManager.get().onActivityCreate(this);
+		if (!initialSetup && !isCarActivityNotMirror()) {
+			me.aap.fermata.xf.XfInstallFix.checkAtStartup(this);
+		}
 
 		// Permissions are requested by the feature that needs them. In particular, an Android
 		// Auto activity must never try to launch a phone runtime-permission dialog at startup.

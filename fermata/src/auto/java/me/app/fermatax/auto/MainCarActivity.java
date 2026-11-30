@@ -178,6 +178,22 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		super.attachBaseContext(MainActivityDelegate.attachBaseContext(base));
 	}
 
+	private android.view.LayoutInflater xfHostInflater;
+	private android.view.LayoutInflater xfCarInflater;
+
+	@Override
+	public android.view.LayoutInflater getLayoutInflater() {
+		android.view.LayoutInflater host = super.getLayoutInflater();
+		if (host == null) return null;
+		if (host == xfHostInflater) return xfCarInflater;
+		android.view.LayoutInflater car = me.aap.fermata.xf.XfCarContext.inflater(host, this);
+		if (car != host) {
+			xfHostInflater = host;
+			xfCarInflater = car;
+		}
+		return car;
+	}
+
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		currentInstance = this;
@@ -278,6 +294,7 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 
 	@Override
 	public void onStart() {
+		me.aap.fermata.xf.XfKeepDrawing.start(getContext());
 		super.onStart();
 		MainActivityDelegate d = createdDelegate;
 		if (d != null) d.onHostForegrounded();
@@ -313,7 +330,10 @@ public class MainCarActivity extends CarActivity implements FermataActivity {
 		AutomotiveNavigationController.get().unregister(phoneNavigator);
 		AutomotiveConnectionState.get().appVisibilityChanged(controlVisibilityOwner, false);
 		destroyed = true;
-		if (currentInstance == this) currentInstance = null;
+		if (currentInstance == this) {
+			currentInstance = null;
+			me.aap.fermata.xf.XfKeepDrawing.stop(getContext());
+		}
 		DiagnosticsObserver.activity(DiagnosticsObserver.ActivityEvent.DESTROYED, diagnosticsActivityId);
 		super.onDestroy();
 		MainActivityDelegate d = createdDelegate;

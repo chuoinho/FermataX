@@ -384,6 +384,14 @@ public class SettingsFragment extends MainActivityFragment
 				o.onClick = () -> SettingsDiagnosticsManager.sharePhoneAppsReport(a, diagnosticsUiActive);
 			});
 		}
+		if (!a.isCarActivityNotMirror() && me.aap.fermata.xf.XfInstallFix.offered(ctx) &&
+				me.aap.fermata.xf.XfInstallFix.available(ctx)) {
+			set.addButton(o -> {
+				o.title = R.string.xf_fix_title;
+				o.subtitle = R.string.xf_fix_sub;
+				o.onClick = () -> me.aap.fermata.xf.XfInstallFix.open(ctx);
+			});
+		}
 		set.addButton(o -> {
 			o.title = R.string.clear_diagnostic_data;
 			o.subtitle = R.string.clear_diagnostic_data_sub;

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xf_browser_hint">Buscar o escribir dirección web</string>
+    <string name="xf_open_tabs">Páginas abiertas</string>
+    <string name="xf_av_sync">Sincronización A/V automática en Android Auto</string>
+    <string name="xf_av_sync_sub">Retrasa los fotogramas de vídeo para compensar el retardo de audio Bluetooth del coche.</string>
+    <string name="xf_max_quality">Límite máximo de calidad</string>
+    <string name="xf_max_quality_sub">%1$s. Limita la resolución máxima automática para ahorrar batería y datos.</string>
+    <string name="xf_max_quality_none">Sin límite</string>
+    <string name="xf_sync_badge">Mostrar botón de sincronización A/V (⏱)</string>
+    <string name="xf_sync_badge_sub">Muestra el icono ⏱ en la esquina del vídeo en la pantalla del coche.</string>
+    <string name="xf_badge_pos_yt">Posición de ⏱ en YouTube</string>
+    <string name="xf_badge_pos_web">Posición de ⏱ en Web</string>
+    <string name="xf_badge_pos_sub">%1$s. También puedes arrastrar ⏱ con el dedo sobre el vídeo.</string>
+    <string name="xf_badge_pos_tl">Arriba a la izquierda</string>
+    <string name="xf_badge_pos_tr">Arriba a la derecha</string>
+    <string name="xf_badge_pos_bl">Abajo a la izquierda</string>
+    <string name="xf_badge_pos_br">Abajo a la derecha</string>
+    <string name="xf_badge_pos_drag">Donde lo arrastré</string>
+    <string name="xf_link_probe">Señal de sincronización</string>
+    <string name="xf_link_probe_sub">%1$s. Emite un tono breve durante la medición 🎤 para detectar el retardo incluso en sitios con DRM.</string>
+    <string name="xf_link_probe_off">Desactivado</string>
+    <string name="xf_link_probe_hi">Tono inaudible (18–19,5 kHz)</string>
+    <string name="xf_link_probe_lo">Tonos audibles (2–4 kHz)</string>
+    <string name="xf_subtitles">Subtítulos</string>
+    <string name="xf_subtitles_off">Desactivados</string>
+    <string name="xf_subtitles_none">No hay subtítulos para este vídeo</string>
+    <string name="xf_subtitles_translate">Traducción automática: %1$s</string>
+    <string name="xf_audio_track">Pista de audio</string>
+    <string name="xf_loop">Repetir vídeo</string>
+    <string name="xf_stable_volume">Volumen estable</string>
+    <string name="xf_sync_test">Prueba de sincronización (destello + pitido)</string>
+    <string name="xf_cam_sync">Sincronizar sonido e imagen (cámara)</string>
+    <string name="xf_cam_sync_sub">Calibración única (~1 min) con el coche aparcado usando la cámara del teléfono.</string>
+</resources>

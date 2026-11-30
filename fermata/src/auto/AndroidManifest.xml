@@ -27,6 +27,12 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.INSTALL_PACKAGE" />
+            <data
+                android:mimeType="application/vnd.android.package-archive"
+                android:scheme="content" />
+        </intent>
         <package android:name="com.topjohnwu.magisk" />
         <package android:name="me.weishu.kernelsu" />
         <package android:name="me.bmax.apatch" />
@@ -162,6 +168,20 @@
 
         <receiver
             android:name="me.app.fermatax.auto.carapps.adb.AdbPairing$Receiver"
+            android:exported="false" />
+
+        <activity
+            android:name="me.app.fermatax.auto.xf.XfInstallFixActivity"
+            android:exported="false" />
+
+        <provider
+            android:name="me.app.fermatax.auto.xf.XfApkProvider"
+            android:authorities="${applicationId}.xfapk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <receiver
+            android:name="me.app.fermatax.auto.xf.XfInstallFixer$Receiver"
             android:exported="false" />
 
         <!-- Not exported: BOOT_COMPLETED and MY_PACKAGE_REPLACED come from the system, which may start a

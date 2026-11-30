@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xf_browser_hint">搜尋或輸入網址</string>
+    <string name="xf_open_tabs">已開啟的分頁</string>
+    <string name="xf_av_sync">Android Auto 自動影音同步 (A/V Sync)</string>
+    <string name="xf_av_sync_sub">延遲影片畫面以匹配車載藍牙與音響的聲音延遲。</string>
+    <string name="xf_max_quality">最高畫質上限</string>
+    <string name="xf_max_quality_sub">%1$s。啟用自動最高畫質時限制解析度上限，以節省電量與流量。</string>
+    <string name="xf_max_quality_none">無上限</string>
+    <string name="xf_sync_badge">顯示影音同步按鈕 (⏱)</string>
+    <string name="xf_sync_badge_sub">在車機影片角落顯示小型 ⏱ 控制鈕；隱藏後自動同步仍會持續運作。</string>
+    <string name="xf_badge_pos_yt">YouTube 上的 ⏱ 位置</string>
+    <string name="xf_badge_pos_web">網頁瀏覽器中的 ⏱ 位置</string>
+    <string name="xf_badge_pos_sub">%1$s。您也可以直接在影片上用手指拖曳 ⏱。</string>
+    <string name="xf_badge_pos_tl">左上角</string>
+    <string name="xf_badge_pos_tr">右上角</string>
+    <string name="xf_badge_pos_bl">左下角</string>
+    <string name="xf_badge_pos_br">右下角</string>
+    <string name="xf_badge_pos_drag">自訂拖曳位置</string>
+    <string name="xf_link_probe">同步偵測訊號</string>
+    <string name="xf_link_probe_sub">%1$s。在 🎤 測量期間播放短訊號以偵測車載喇叭延遲，連 DRM 網站也能自動同步。</string>
+    <string name="xf_link_probe_off">關閉</string>
+    <string name="xf_link_probe_hi">高頻無聲訊號 (18–19.5 kHz)</string>
+    <string name="xf_link_probe_lo">可聽見提示音 (2–4 kHz)</string>
+    <string name="xf_subtitles">字幕</string>
+    <string name="xf_subtitles_off">關閉</string>
+    <string name="xf_subtitles_none">此影片沒有字幕</string>
+    <string name="xf_subtitles_translate">自動翻譯：%1$s</string>
+    <string name="xf_audio_track">音軌</string>
+    <string name="xf_loop">循環播放影片</string>
+    <string name="xf_stable_volume">穩定音量</string>
+    <string name="xf_sync_test">同步測試影片（閃光＋提示音）</string>
+    <string name="xf_cam_sync">使用相機校正影音同步</string>
+    <string name="xf_cam_sync_sub">車輛停妥並連接時進行一次性校正（約 1 分鐘）：透過手機相機測量螢幕閃光與喇叭聲音差距。</string>
+</resources>
