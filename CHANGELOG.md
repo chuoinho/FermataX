@@ -1,9 +1,41 @@
 # FermataX Changelog
 
-## [2.2.1] - 2026-11-17
+## [2.2.1] - 2026-11-30
 
-Fixes
-- Phone Apps (Android 17): Setup no longer says Developer options are off when they are on, and the pairing code notification now appears.
+### Stremio Fixes & Improvements
+- **Native Playback for "Play in External Player" (#37):** Intercepts Stremio Android `intent://` external-player links on hosted Stremio Web pages and plays the extracted stream directly in FermataX's native player (ExoPlayer/VLC), fixing missing audio on streams with **AC3 / EAC3** codecs unsupported by WebView.
+- **Safe Stream URL & Local Server Handling:** Validates `http`/`https` stream links (`StremioExternalPlayerLink`), maps loopback hosts (`127.0.0.1`, `localhost`, `[::1]`) and Stremio local streaming server port `11470` to `http://`, preserves WHATWG path characters (`[]{}|`), and safely rejects unsafe schemes (`javascript:`, `file:`) or extraneous intent metadata.
+
+### IPTV, Xtream & Stalker Improvements
+- **Account Validation & Catalog Retention:** Xtream source checks now reject only invalid credentials, expired, or inactive accounts instead of failing when the first channel is slow/down or connection slots are temporarily busy. Changing a panel's scheme (`http` ↔ `https`) or port now preserves existing favorites and recents.
+- **Timeshift & Catch-Up Accuracy:**
+  - Xtream timeshift start timestamps now use the panel timezone from `server_info` instead of assuming UTC.
+  - Resuming catch-up playback skips the partial-minute overlap (`getTimeShiftStart()`) so streams do not replay up to 59 seconds or drift ahead.
+  - `"Watch from beginning"` plays the full programme and automatically continues into the next on-air programme with the same catch-up delay (falling back to live only when no next programme exists or catch-up is off); time-shifted live streams continue fetching subsequent spans until live or catch-up ends.
+- **Stalker Performance, Memory & Redirects:**
+  - Removed the global session lock bottleneck in Stalker requests so slow channel lists or EPG fetches no longer block `create_link` or other tasks, with isolated per-task cancellation.
+  - Reduced Stalker JSON parser heap usage by keeping only the 67 fields actually used by parsers instead of building full nested maps on large channel lists.
+  - Enabled cross-origin (`ANY_ORIGIN`) playback redirects for CDN streams and HLS segments while stripping portal `Cookie` (MAC login), `Authorization`, `Referer`, and `Origin` headers once redirects leave the portal origin.
+  - Unified Xtream and Stalker HTTP handling (`TvHttp`) with manual `http` ↔ `https` redirects (up to 5 hops) and support for panel hostnames containing underscores.
+- **EPG Updates:** Delayed XMLTV re-parsing now schedules subsequent updates on success and retries on failure; Xtream now-playing metadata automatically advances to the next programme when the current one ends.
+
+### Playback, ExoPlayer, VLC & UI Fixes
+- **VOD Seeking & Engine Routing:** Stalker movies/episodes and Xtream VOD bypass the time-shift `StreamEngine` so VOD streams resolve via `create_link` and seek with proper media durations instead of epoch time.
+- **ExoPlayer Hardening:** Recognized query-parameter HLS URLs (`extension=` / `output=m3u8`), armed the prepare timeout watchdog for remote Stalker playback, enabled `http` ↔ `https` redirects in `DefaultHttpDataSource`, and added readable `PlaybackException` code names, HTTP status codes, and cause chains to diagnostic logs (without logging URLs).
+- **VLC Start Offset:** Fixed VLC ignoring initial item seek offsets (timeshift gaps, cue tracks) by applying `pendingPosition` on the `Playing` event.
+- **Forms & Error Messages:** URL preference fields now save when focus leaves the field as well as on Next/Done (keeping dialog OK buttons enabled when adding Xtream sources); `"Failed to play"` shows the item's display name instead of its internal media ID while keeping IDs in logs.
+
+### Phone Apps Fixes
+- **Android 17 Compatibility:** Phone Apps setup detects Developer options via `adbd` state when Android 17 hides `development_settings_enabled`/`adb_enabled` from third-party apps, restores the pairing code notification, and clarifies the hint across 9 languages.
+- **Car Touch Scrolling:** Restamped Android Auto touch event timestamps onto the phone clock so scrollable lists in Phone Apps scroll smoothly even when the head unit clock runs ahead.
+
+### What's New (xFermaTube Integration)
+- **A/V Sync (YouTube, Web & Stremio):** Auto microphone sync, one-time camera calibration, inaudible sync tone for protected/DRM sites, `⏱` on-video delay overlay, and YouTube player menu options (`Subtitles`, `Audio track`, `Loop video`, `Sync test`).
+- **Built-in Install Source Fix:** Two-tier self-reinstall (`com.android.vending` via system installer or Wireless Debugging sharing Phone Apps ADB pairing, Android 14+) accessible from Settings, Phone Apps settings, and Readiness checks.
+- **Web Browser Upgrades:** Up to 8 tabs with `[N]` switcher, `Open pages` + `Bookmarks` start page, top-edge pull-down to restore the hidden bar, and in-page `<select>` modals on the car screen.
+- **Car Display Anti-Freeze & Localization:** Keep-drawing frame tick to prevent freeze when locking the phone, car-DPI layout context wrapping, and updated translations across 8 additional languages (`de`, `es`, `it`, `pt`, `ru`, `tr`, `vi`, `zh-rTW`).
+
+Get access & Install automatically: https://fermatax.download/ enter your Gmail -> pay -> receive the install link, automatically within minutes, no manual support needed. Payments via paypal (Ko-fi).
 
 ---
 
